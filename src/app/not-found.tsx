@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StateView } from "@/components/StateView";
+import { buttonClass } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
@@ -7,7 +8,7 @@ export default function NotFound() {
       kind="empty"
       title="없는 페이지예요"
       action={
-        <Link href="/" className="tap flex items-center rounded-xl bg-basalt px-5 text-sm font-bold text-white">
+        <Link href="/" className={buttonClass("primary")}>
           도감으로 가기
         </Link>
       }

@@ -2,37 +2,46 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BookOpen, CircleUserRound, Map, MessageSquarePlus } from "lucide-react";
+import { cx } from "@/lib/cx";
 
 const TABS = [
-  { href: "/", label: "도감", icon: "📖" },
-  { href: "/map", label: "지도", icon: "🗺️" },
-  { href: "/report", label: "제보", icon: "📮" },
-  { href: "/me", label: "내 정보", icon: "🙂" },
+  { href: "/", label: "도감", Icon: BookOpen },
+  { href: "/map", label: "지도", Icon: Map },
+  { href: "/report", label: "제보", Icon: MessageSquarePlus },
+  { href: "/me", label: "내 정보", Icon: CircleUserRound },
 ] as const;
 
+/** 아래쪽 탭 바 */
 export function BottomNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="주요 메뉴"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur"
     >
-      <ul className="grid grid-cols-4">
-        {TABS.map((tab) => {
-          const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+      <ul className="grid grid-cols-4 px-2 py-1.5">
+        {TABS.map(({ href, label, Icon }) => {
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
-            <li key={tab.href}>
+            <li key={href}>
               <Link
-                href={tab.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
-                className={`tap flex h-16 flex-col items-center justify-center gap-0.5 text-xs ${
-                  active ? "font-bold text-basalt" : "text-stone-500"
-                }`}
+                className={cx(
+                  "tap flex h-14 flex-col items-center justify-center gap-1 rounded-button text-caption transition-colors",
+                  active ? "font-extrabold text-basalt" : "font-semibold text-text-soft",
+                )}
               >
-                <span aria-hidden className="text-xl">
-                  {tab.icon}
+                <span
+                  className={cx(
+                    "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                    active && "bg-muted",
+                  )}
+                >
+                  <Icon aria-hidden size={20} strokeWidth={active ? 2.4 : 2} />
                 </span>
-                {tab.label}
+                {label}
               </Link>
             </li>
           );

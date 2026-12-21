@@ -1,13 +1,12 @@
+import { PageHeader } from "@/components/PageHeader";
 import { StateView } from "@/components/StateView";
 import { SourceNote } from "@/components/SourceNote";
 
 // 지도 화면 (뼈대). 카카오맵은 카카오 개발자 설정 뒤에 붙여요.
 export default function MapPage() {
   return (
-    <section aria-labelledby="map-title">
-      <h1 id="map-title" className="mb-4 text-2xl font-extrabold text-basalt">
-        지도
-      </h1>
+    <section>
+      <PageHeader title="지도" />
       <StateView
         kind="info"
         title="지도는 준비 중이에요"

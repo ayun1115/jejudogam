@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <!-- [예시] 가짜 사진: 실제 장소나 실제 돌하르방이 아니에요 -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9D3DA"/>
+      <stop offset="0.55" stop-color="#E9E4DA"/>
+      <stop offset="1" stop-color="#8F8A80"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#g)"/>
+  <circle cx="225" cy="80" r="34" fill="#F3EEE4" opacity="0.8"/>
+  <path d="M0 290 Q80 250 150 280 T300 270 V400 H0Z" fill="#6E6A62" opacity="0.55"/>
+  <text x="150" y="215" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="800" fill="#FFFFFF" opacity="0.9">예시</text>
+</svg>

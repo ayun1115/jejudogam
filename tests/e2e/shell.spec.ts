@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("탭 4개로 이동할 수 있다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "돌하르방 도감" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "제주도감" })).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "주요 메뉴" });
   await nav.getByRole("link", { name: /지도/ }).click();

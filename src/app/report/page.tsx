@@ -1,13 +1,12 @@
+import { PageHeader } from "@/components/PageHeader";
 import { StateView } from "@/components/StateView";
 import { SourceNote } from "@/components/SourceNote";
 
 // 제보 화면 (뼈대)
 export default function ReportPage() {
   return (
-    <section aria-labelledby="report-title">
-      <h1 id="report-title" className="mb-4 text-2xl font-extrabold text-basalt">
-        제보하기
-      </h1>
+    <section>
+      <PageHeader title="제보하기" />
       <StateView
         kind="info"
         title="제보 기능은 준비 중이에요"
