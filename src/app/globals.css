@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-basalt: #3f4a3c; /* 현무암 느낌의 짙은 녹회색 */
+  --color-basalt-light: #6b7766;
+  --color-tangerine: #f08a24; /* 감귤색 강조 */
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 누르는 요소는 최소 44px (모바일 터치 기준) */
+.tap {
+  min-height: 44px;
+  min-width: 44px;
+}

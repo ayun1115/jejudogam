@@ -1,0 +1,31 @@
+// 앱의 규칙 숫자를 한곳에 모아둔 파일이에요.
+// 숫자를 바꾸고 싶으면 여기만 고치면 앱 전체에 반영돼요.
+
+/** 실제 돌하르방에서 이 거리(m) 안이면 수집 성공 */
+export const CAPTURE_RADIUS_M = 50;
+
+/** 지도에 보이는 "?" 원 반지름의 최소·최대 (m) */
+export const HINT_RADIUS_MIN_M = 50;
+export const HINT_RADIUS_MAX_M = 100;
+
+/**
+ * 원의 중심을 실제 위치에서 얼마나 옮길지 (반지름 대비 최대 비율).
+ * 1보다 작아야 실제 돌하르방이 항상 원 안에 들어가요.
+ */
+export const HINT_MAX_OFFSET_RATIO = 0.7;
+
+/** 한 사용자가 하루에 보낼 수 있는 제보 수 */
+export const REPORT_LIMIT_PER_DAY = 3;
+
+/** 이 거리(m) 안에 돌하르방이나 대기 중인 제보가 있으면 "중복 의심" */
+export const REPORT_DUPLICATE_RADIUS_M = 30;
+
+/** 제보 좌표를 저장할 때 남기는 소수점 자리 수 (4자리 ≈ 10m) */
+export const REPORT_COORD_DECIMALS = 4;
+
+/** 닉네임 글자 수 */
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 12;
+
+/** 업로드 전 사진을 줄일 때 긴 변의 최대 픽셀 */
+export const PHOTO_MAX_EDGE_PX = 1600;
