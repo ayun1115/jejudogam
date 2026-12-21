@@ -194,7 +194,35 @@ create policy "capture-photos: 내 사진 지우기" on storage.objects
   using (bucket_id = 'capture-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ---------------------------------------------------------------------
--- 7. 검색을 빠르게 하는 색인
+-- 7. API 접근 권한 (필요한 것만 직접 열어요)
+--    새 프로젝트에서 "새 테이블을 자동으로 API에 공개"를 끈 경우에도 작동하도록,
+--    누가 어떤 표에 접근할 수 있는지 여기서 정해요. (실제 행 단위 제한은 위의 RLS 정책)
+--    - service_role: 서버 전용 비밀 키. 모든 표 사용 가능
+--    - authenticated: 앱 사용자(익명 포함). 내 닉네임·내 수집 기록만
+--    - anon: 로그인 전 상태. 아무 표도 못 씀
+-- ---------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select, insert, update, delete on
+  public.dolharubang, public.profiles, public.collections,
+  public.reports, public.report_locations, public.report_quota
+  to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+revoke all on
+  public.dolharubang, public.reports, public.report_locations, public.report_quota
+  from anon, authenticated;
+revoke all on public.profiles, public.collections from anon;
+-- 기본으로 붙는 강한 권한(표 비우기 등)은 앱 사용자에게서 빼요
+revoke truncate, references, trigger on public.profiles, public.collections from authenticated;
+
+grant select, insert on public.profiles to authenticated;
+grant update (nickname, updated_at) on public.profiles to authenticated;
+grant select, delete on public.collections to authenticated;
+-- (collections 의 update 는 위 3번에서 memo 칸만 허용)
+
+-- ---------------------------------------------------------------------
+-- 8. 검색을 빠르게 하는 색인
 -- ---------------------------------------------------------------------
 create index if not exists reports_status_idx on public.reports (status);
 create index if not exists collections_user_idx on public.collections (user_id);
