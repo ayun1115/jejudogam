@@ -120,6 +120,9 @@ export const STORIES: readonly Story[] = [
   },
 ];
 
+/** 도감 위쪽 카드가 다음 이야기로 넘어가는 시간 (8초) */
+export const STORY_CARD_MS = 8000;
+
 /** 방금 본 이야기를 빼고 하나를 골라요 */
 export function pickStory(lastId: string | null, random: () => number = Math.random): Story {
   const pool = STORIES.filter((s) => s.id !== lastId);
