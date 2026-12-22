@@ -29,3 +29,16 @@ export const NICKNAME_MAX = 12;
 
 /** 업로드 전 사진을 줄일 때 긴 변의 최대 픽셀 */
 export const PHOTO_MAX_EDGE_PX = 1600;
+
+/** 위치 인증: GPS 정확도(오차 반경, m)가 이보다 나쁘면 등록을 막아요 */
+export const CAPTURE_MAX_ACCURACY_M = 40;
+
+/** 위치 인증: 카메라를 연 뒤 이 시간(초) 안에 찍어서 올려야 해요 (1회용 토큰 유효 시간) */
+export const CAPTURE_TOKEN_TTL_S = 180;
+
+/** 위치 인증: 촬영 순간의 GPS 기록이 이 시간(초)보다 오래되면 다시 받아요 */
+export const CAPTURE_GPS_MAX_AGE_S = 30;
+
+/** 별명 글자 수 (내 도감에서만 보이는 이름) */
+export const ALIAS_MIN = 1;
+export const ALIAS_MAX = 20;
