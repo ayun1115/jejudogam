@@ -49,3 +49,7 @@ next-env.d.ts
 
 # 블렌더 자동 백업
 *.blend1
+
+# 기준 사진 원본 (Supabase 비공개 보관함에만 올려요)
+/data/ref-photos/*
+!/data/ref-photos/.gitkeep

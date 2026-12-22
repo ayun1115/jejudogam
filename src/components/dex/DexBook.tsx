@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { HarubangBook } from "@/components/Logo";
 import { PageHeader } from "@/components/PageHeader";
 import { StateView } from "@/components/StateView";
 import { StoryCard } from "@/components/story/StoryCard";
@@ -19,7 +20,7 @@ const pickEntries = (json: Record<string, unknown>) => json.entries as DexEntry[
 export function DexBook() {
   return (
     <>
-      <PageHeader title={brand.name} sub={brand.slogan} />
+      <PageHeader title={brand.name} sub={brand.slogan} left={<HarubangBook />} />
       <StoryCard />
       <DexSlots />
     </>

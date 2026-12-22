@@ -140,6 +140,15 @@ createServer(async (req, res) => {
       if (req.method === "GET") return send(200, hit);
       if (req.method === "POST") {
         const row = json();
+        // 데이터 넣기(import:data)는 여러 줄을 한 번에 보내요
+        if (Array.isArray(row)) {
+          for (const r of row) {
+            const same = rows.find((x) => x.id === r.id);
+            if (same) Object.assign(same, r);
+            else rows.push(r);
+          }
+          return send(201);
+        }
         if (table === "capture_token_uses" && rows.some((r) => r.jti === row.jti)) return send(409, { code: "23505", message: "duplicate" });
         if (table === "collections") Object.assign(row, { id: nextId++, alias: null, collected_at: new Date().toISOString() });
         if (table === "reports") Object.assign(row, { status: "pending", created_at: new Date().toISOString() });
@@ -159,6 +168,10 @@ createServer(async (req, res) => {
       }
     }
 
+    if (p.startsWith("/storage/v1/object/ref-photos/") && req.method === "POST") {
+      files.set(p.split("/object/")[1], body);
+      return send(200, { Id: randomUUID(), Key: p.split("/object/")[1] });
+    }
     // 기준 사진 흉내 (JPEG 앞부분만)
     if (p.startsWith("/storage/v1/object/ref-photos/")) return send(200, Buffer.from([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg");
 

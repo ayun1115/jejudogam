@@ -3,6 +3,10 @@ import { expect, test } from "@playwright/test";
 test("탭 4개로 이동할 수 있다", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "제주도감" })).toBeVisible();
+  // 로고 하르방이 제목 왼쪽에 있어요
+  const logo = (await page.getByTestId("logo-harubang").boundingBox())!;
+  const title = (await page.getByRole("heading", { name: "제주도감" }).boundingBox())!;
+  expect(logo.x + logo.width).toBeLessThan(title.x);
 
   const nav = page.getByRole("navigation", { name: "주요 메뉴" });
   await nav.getByRole("link", { name: /지도/ }).click();

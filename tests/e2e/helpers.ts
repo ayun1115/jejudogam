@@ -22,7 +22,8 @@ export async function readyToCapture(page: Page, context: BrowserContext) {
 /** 지도의 카메라 버튼 → 카메라가 저절로 열림 → 찍기 → 보내기 */
 export async function shootFromMap(page: Page) {
   await page.getByRole("link", { name: "돌하르방 찍기" }).click();
-  await expect(page.getByText(/위치 정확도/)).toBeVisible();
+  // 브라우저를 켠 뒤 첫 카메라는 컴퓨터가 바쁘면 5초를 넘길 때가 있어서 넉넉히 기다려요
+  await expect(page.getByText(/위치 정확도/)).toBeVisible({ timeout: 20_000 });
   await page.waitForFunction(() => [...document.querySelectorAll("video")].some((v) => v.videoWidth > 0));
   await page.getByRole("button", { name: "사진 찍기" }).click();
   await expect(page.getByTestId("ai-notice")).toContainText("구글 AI(Gemini)로 보내"); // 보내기 전에 알려요
