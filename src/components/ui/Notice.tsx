@@ -30,7 +30,7 @@ export function Notice({ tone = "info", title, children }: { tone?: Tone; title:
       </span>
       <div>
         <p className="text-label font-bold">{title}</p>
-        {children && <div className="mt-0.5 text-caption leading-relaxed opacity-90">{children}</div>}
+        {children && <div className="mt-0.5 text-caption leading-relaxed">{children}</div>}
       </div>
     </div>
   );

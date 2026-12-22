@@ -1,4 +1,4 @@
-// 지도 데이터. 못 찾은 곳은 "?" 원으로만, 찾은 곳은 정확한 위치와 내 사진으로 보내요.
+// 지도 데이터. 못 찾은 곳은 넓은 구역으로만, 찾은 곳은 정확한 위치와 내 사진으로 보내요.
 import { getAdminSupabase, getServerSecret } from "@/lib/supabase/admin";
 import { toMapTargets } from "@/lib/server/map";
 import { fail, NO_STORE, readMyCollections, readViewer, signPhotos } from "@/lib/server/my-dex";

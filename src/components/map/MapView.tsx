@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { Camera, Compass, LocateFixed, Map as MapIcon, X } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LocationConsent } from "@/components/capture/LocationConsent";
+import { FeatureHint } from "@/components/dex/FeatureHint";
 import { useDexApi } from "@/components/dex/useDexApi";
 import { StateView } from "@/components/StateView";
 import { LoadingStory } from "@/components/story/LoadingStory";
@@ -29,8 +31,9 @@ const nameOf = (t: MapTarget) => (t.found ? t.name : "???");
 
 function distanceText(t: MapTarget, m: number | null) {
   if (m === null) return null;
-  if (!t.found && m === 0) return "? 구역 안이에요";
-  return formatDistance(m);
+  if (!t.found && m === 0) return "이 근처";
+  // 못 찾은 곳은 넓은 구역까지의 거리라서 대략적이에요
+  return t.found ? formatDistance(m) : `약 ${formatDistance(m)}`;
 }
 
 /** 지도에서 바로 찍기. 엄지가 닿는 아래 가운데에 크게 둬요. */
@@ -39,7 +42,7 @@ function CameraButton({ near }: { near: boolean }) {
     <div className="pointer-events-none absolute inset-x-0 bottom-14 z-10 flex flex-col items-center gap-2">
       {near && (
         <p className="animate-fade-in rounded-full bg-surface px-4 py-2 text-label font-extrabold text-basalt shadow-lift">
-          근처에 있어요! 보이면 찍어주세요
+          이 근처 어딘가에 있어요!
         </p>
       )}
       <Link
@@ -70,7 +73,7 @@ export function MapView() {
   const [askConsent, setAskConsent] = useState(false);
   const { fix, failed } = useWatchPosition(!demo && location.state === "granted");
 
-  // 데모 위치: 첫 번째 못 찾은 "?" 원에서 남쪽으로 200m 떨어진 곳에 있는 셈 쳐요
+  // 데모 위치: 첫 번째 못 찾은 곳의 구역 가운데에서 남쪽으로 200m 떨어진 곳에 있는 셈 쳐요
   const me = useMemo<LatLng | null>(() => {
     if (!demo) return fix;
     const first = targets.find((t) => !t.found) ?? targets[0];
@@ -88,15 +91,24 @@ export function MapView() {
   const [mapState, setMapState] = useState<"loading" | "ready" | "failed">("loading");
   const [follow, setFollow] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 대략적인 구역은 힌트만으로 어려울 때 직접 눌러야 보여요
+  const [areaId, setAreaId] = useState<string | null>(null);
 
   const list = useMemo(() => sortTargets(targets, me), [targets, me]);
   const selected = list.find((x) => x.target.id === selectedId) ?? null;
 
-  // 못 찾은 "?" 구역 안에 들어와 있는지
+  // 못 찾은 곳의 넓은 구역 안에 들어와 있는지
   const inZone = me !== null && list.some((x) => !x.target.found && x.distanceM === 0);
 
   function select(t: MapTarget) {
     setSelectedId(t.id);
+    if (!t.found) return; // 못 찾은 곳은 특징만 보여주고 지도는 움직이지 않아요
+    setFollow(false);
+    mapRef.current?.showTarget(t);
+  }
+
+  function showArea(t: MapTarget) {
+    setAreaId(t.id);
     setFollow(false);
     mapRef.current?.showTarget(t);
   }
@@ -112,6 +124,9 @@ export function MapView() {
 
   return (
     <div className="space-y-5">
+      <Suspense>
+        <PickFromQuery onPick={setSelectedId} />
+      </Suspense>
       {mapState === "failed" ? (
         <>
           <Notice tone="error" title="지도를 불러오지 못했어요">
@@ -127,6 +142,7 @@ export function MapView() {
           <JejuMap
             ref={mapRef}
             targets={targets}
+            areaId={areaId}
             me={meOnMap}
             follow={follow}
             headingRef={heading.headingRef}
@@ -221,6 +237,15 @@ export function MapView() {
                   <X aria-hidden size={20} strokeWidth={2.4} />
                 </button>
               </div>
+              {!selected.target.found && selected.target.hints?.feature && <FeatureHint text={selected.target.hints.feature} />}
+              {!selected.target.found &&
+                (areaId === selected.target.id ? (
+                  <p className="text-center text-caption text-text-soft">지도의 넓은 동그라미 안 어딘가에 있어요.</p>
+                ) : (
+                  <Button full variant="secondary" onClick={() => showArea(selected.target)}>
+                    어렵다면, 대략적인 구역 보기
+                  </Button>
+                ))}
               {selected.target.found && (
                 <Link
                   href={`/card?id=${encodeURIComponent(selected.target.id)}`}
@@ -273,7 +298,7 @@ export function MapView() {
         <StateView
           kind="empty"
           title="아직 지도에 돌하르방이 없어요"
-          description="돌하르방 데이터를 넣으면 여기에 ? 구역이 나타나요."
+          description="돌하르방 데이터를 넣으면 여기에 특징 힌트가 나타나요."
         />
       ) : state.kind === "ready" ? (
         <section aria-labelledby="near-title">
@@ -302,6 +327,7 @@ export function MapView() {
                     <span className="block text-caption text-text-soft">
                       No. {t.no} · {t.region}
                     </span>
+                    {!t.found && t.hints?.feature && <span className="mt-1 line-clamp-2 block text-caption text-text">{t.hints.feature}</span>}
                   </span>
                   <span className="shrink-0 text-label font-extrabold text-basalt">{distanceText(t, distanceM)}</span>
                 </Link>
@@ -312,4 +338,13 @@ export function MapView() {
       ) : null}
     </div>
   );
+}
+
+/** 카드에서 "지도에서 찾기"로 왔으면(/map?id=…) 그 돌하르방의 힌트를 먼저 펼쳐요 */
+function PickFromQuery({ onPick }: { onPick: (id: string) => void }) {
+  const id = useSearchParams().get("id");
+  useEffect(() => {
+    if (id) onPick(id);
+  }, [id, onPick]);
+  return null;
 }

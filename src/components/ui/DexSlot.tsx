@@ -12,6 +12,8 @@ export type DexSlotProps = {
   photoSrc?: string | null;
   /** 아직 못 찾았을 때 보여줄 전용 실루엣 (없으면 기본 하르방) */
   silhouette?: SilhouetteKind;
+  /** 못 찾은 칸 아래에 보여줄 짧은 힌트들 */
+  hints?: string[];
   /** 방금 채웠으면 톡 나타나는 효과 */
   justFilled?: boolean;
   /** 누르면 갈 곳 (없으면 누를 수 없는 견본) */
@@ -19,7 +21,7 @@ export type DexSlotProps = {
 };
 
 /** 도감 한 칸: 못 채우면 진한 실루엣 + ???, 채우면 실루엣 대신 카드를 채우는 내 사진 + 이름 */
-export function DexSlot({ no, name, photoSrc, silhouette, justFilled, href }: DexSlotProps) {
+export function DexSlot({ no, name, photoSrc, silhouette, hints = [], justFilled, href }: DexSlotProps) {
   const filled = name !== undefined;
   const className = cx(
     "tap relative flex h-full w-full flex-col items-center gap-2 overflow-hidden rounded-card bg-surface pb-3 shadow-soft",
@@ -51,9 +53,18 @@ export function DexSlot({ no, name, photoSrc, silhouette, justFilled, href }: De
       >
         {filled ? name : "???"}
       </p>
+      {!filled && hints.length > 0 && (
+        <p className="-mt-1 w-full px-1 text-center text-caption text-text-soft" data-testid="slot-hints">
+          {hints.map((h) => (
+            <span key={h} className="block break-keep">
+              {h}
+            </span>
+          ))}
+        </p>
+      )}
     </>
   );
-  const label = filled ? `${no}번 ${name}, 수집함` : `${no}번, 아직 못 찾음`;
+  const label = filled ? `${no}번 ${name}, 수집함` : [`${no}번, 아직 못 찾음`, ...hints].join(", ");
 
   return href ? (
     <Link href={href} aria-label={label} className={className}>

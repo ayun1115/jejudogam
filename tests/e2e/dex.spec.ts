@@ -57,7 +57,7 @@ test("찍어서 채우고, 별명을 붙이고, 사진을 바꾼다", async ({ p
   await page.goto("/");
   await slot(page, "002").click();
   // 못 찾은 카드에서는 바로 찍지 않고 지도로 안내해요
-  await expect(page.getByRole("link", { name: "지도에서 찾기" })).toHaveAttribute("href", "/map");
+  await expect(page.getByRole("link", { name: "지도에서 찾기" })).toHaveAttribute("href", "/map?id=EX-002");
   await page.goto("/capture?id=EX-002");
   await consent(page);
   await shootAndSubmit(page);
@@ -75,10 +75,10 @@ test("찍어서 채우고, 별명을 붙이고, 사진을 바꾼다", async ({ p
   // 별명: 금칙어는 막히고, 알맞은 별명은 저장
   await page.getByRole("button", { name: "별명 붙이기" }).click();
   await page.getByLabel("별명").fill("병 신");
-  await page.getByRole("button", { name: "저장" }).click();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText(/쓸 수 없는 말/)).toBeVisible();
   await page.getByLabel("별명").fill("우리 동네 하르방");
-  await page.getByRole("button", { name: "저장" }).click();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByRole("heading", { name: "우리 동네 하르방" })).toBeVisible();
   await expect(page.getByText("원래 이름: [예시] 정식 이름")).toBeVisible();
 

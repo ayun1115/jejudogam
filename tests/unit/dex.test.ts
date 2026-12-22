@@ -9,7 +9,6 @@ const dol = (id: string, over: Partial<DolRow> = {}): DolRow => ({
   official_name: null,
   region: "예시",
   location_desc: "비밀위치",
-  origin: "비밀유래",
   description: null,
   features: "비밀특징",
   source: "direct",

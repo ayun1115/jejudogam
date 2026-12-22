@@ -1,9 +1,9 @@
 // 지도 데이터 만들기 — 서버에서만 사용해요.
-// 못 찾은 돌하르방은 흐린 원만 보내고, 정확한 좌표와 이름은 절대 넣지 않아요.
+// 못 찾은 돌하르방은 넓은 구역과 특징 힌트만 보내고, 정확한 좌표와 이름은 절대 넣지 않아요.
 import { baseNameOf } from "../dex";
 import { roundLatLng } from "../geo";
 import type { MapTarget } from "../map-targets";
-import { dexNo, type CollectionRow, type DolRow } from "./dex";
+import { baseOf, dexNo, type CollectionRow, type DolRow } from "./dex";
 import { computeHintCircle } from "./hint";
 import { silhouetteOf } from "./silhouette";
 
@@ -17,7 +17,7 @@ export function toMapTargets(
 ): MapTarget[] {
   const byId = new Map(mine.map((c) => [c.dolharubang_id, c]));
   return rows.map((d, i) => {
-    const base = { id: d.id, no: dexNo(i), region: d.region };
+    const base = baseOf(d, dexNo(i));
     const c = byId.get(d.id);
     if (!c) {
       const hint = computeHintCircle(d.id, { lat: d.lat, lng: d.lng }, salt);

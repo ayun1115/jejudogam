@@ -5,24 +5,29 @@ export type Badge = {
   id: string;
   title: string;
   desc: string;
+  /** public/badges/ 에 있는 그림 이름 */
+  art: string;
   /** count = 이만큼 찾기, all = 전부 찾기, every-region = 지역마다 하나씩 찾기 */
   rule: { type: "count"; n: number } | { type: "all" } | { type: "every-region" };
 };
 
 export const BADGES: Badge[] = [
-  { id: "first", title: "첫 만남", desc: "돌하르방 1개 찾기", rule: { type: "count", n: 1 } },
-  { id: "five", title: "동네 탐험가", desc: "돌하르방 5개 찾기", rule: { type: "count", n: 5 } },
-  { id: "ten", title: "제주 탐험가", desc: "돌하르방 10개 찾기", rule: { type: "count", n: 10 } },
-  { id: "twenty", title: "하르방 박사", desc: "돌하르방 20개 찾기", rule: { type: "count", n: 20 } },
-  { id: "every-region", title: "제주 한 바퀴", desc: "모든 지역에서 1개씩 찾기", rule: { type: "every-region" } },
-  { id: "all", title: "도감 완성", desc: "모든 돌하르방 찾기", rule: { type: "all" } },
+  { id: "first", art: "first", title: "첫 만남", desc: "돌하르방 1개 찾기", rule: { type: "count", n: 1 } },
+  { id: "five", art: "five", title: "동네 탐험가", desc: "돌하르방 5개 찾기", rule: { type: "count", n: 5 } },
+  { id: "ten", art: "ten", title: "제주 탐험가", desc: "돌하르방 10개 찾기", rule: { type: "count", n: 10 } },
+  { id: "twenty", art: "twenty", title: "하르방 박사", desc: "돌하르방 20개 찾기", rule: { type: "count", n: 20 } },
+  { id: "every-region", art: "every-region", title: "제주 한 바퀴", desc: "모든 지역에서 1개씩 찾기", rule: { type: "every-region" } },
+  { id: "all", art: "all", title: "도감 완성", desc: "모든 돌하르방 찾기", rule: { type: "all" } },
 ];
 
-/** 지역 완성 배지의 이름과 설명 (지역은 데이터에 있는 만큼 자동으로 생겨요) */
-const regionBadge = (region: string) => ({ id: `region-${region}`, title: `${region} 완성`, desc: `${region} 돌하르방 모두 찾기` });
+/** 지역 완성 배지의 그림: 북부 비행기, 동부 해돋이, 서부 풍차, 남부 감귤 */
+const REGION_ART: Record<string, string> = { 북부: "region-north", 동부: "region-east", 서부: "region-west", 남부: "region-south" };
+
+/** 지역 완성 배지의 이름과 설명 (지역은 데이터에 있는 만큼 자동으로 생겨요. 새 지역은 첫 만남 그림을 빌려 써요) */
+const regionBadge = (region: string) => ({ id: `region-${region}`, art: REGION_ART[region] ?? "first", title: `${region} 완성`, desc: `${region} 돌하르방 모두 찾기` });
 
 export type RegionProgress = { region: string; found: number; total: number };
-export type BadgeState = { id: string; title: string; desc: string; now: number; goal: number; earned: boolean };
+export type BadgeState = { id: string; art: string; title: string; desc: string; now: number; goal: number; earned: boolean };
 
 export function regionProgress(entries: readonly DexEntry[]): RegionProgress[] {
   const map = new Map<string, RegionProgress>();
@@ -38,8 +43,9 @@ export function regionProgress(entries: readonly DexEntry[]): RegionProgress[] {
 export function badgeStates(entries: readonly DexEntry[]): BadgeState[] {
   const found = entries.filter((e) => e.found).length;
   const regions = regionProgress(entries);
-  const state = (b: { id: string; title: string; desc: string }, now: number, goal: number): BadgeState => ({
+  const state = (b: { id: string; art: string; title: string; desc: string }, now: number, goal: number): BadgeState => ({
     id: b.id,
+    art: b.art,
     title: b.title,
     desc: b.desc,
     now: Math.min(now, goal),

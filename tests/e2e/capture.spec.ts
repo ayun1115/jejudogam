@@ -7,13 +7,13 @@ test.beforeEach(({ page, context }) => readyToCapture(page, context));
 test("혼자 있는 돌하르방은 찍기만 하면 GPS로 찾아 채우고, 다시 찍으면 바꾸기 전에 물어본다", async ({ page, context }) => {
   await context.setGeolocation(ALONE);
   await page.goto("/map");
-  await expect(page.getByText("근처에 있어요! 보이면 찍어주세요")).toBeVisible();
+  await expect(page.getByText("이 근처 어딘가에 있어요!")).toBeVisible();
   await shootFromMap(page);
   await expect(page.getByTestId("capture-done")).toContainText("도감을 채웠어요");
   await expect(page.getByTestId("capture-done")).toContainText("EX-003");
 
   await page.getByRole("link", { name: "지도로 돌아가기" }).click();
-  await expect(page.getByText("근처에 있어요! 보이면 찍어주세요")).toHaveCount(0);
+  await expect(page.getByText("이 근처 어딘가에 있어요!")).toHaveCount(0);
   await shootFromMap(page);
   const choose = page.getByTestId("capture-choose");
   await expect(choose).toContainText("이미 수집한 돌하르방이에요");

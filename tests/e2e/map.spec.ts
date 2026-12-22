@@ -14,6 +14,35 @@ const blankMap = (page: Page) =>
   );
 const HERE = { latitude: 33.045, longitude: 126.4, accuracy: 10 };
 
+/** [예시] 찾은 곳 2개(붙어 있음)와 못 찾은 곳 1개 */
+const found = (n: number, lng: number) => ({ id: `EX-00${n}`, no: `00${n}`, region: "예시", found: true, center: { lat: 33.05, lng }, name: `[예시] ${n}`, photoUrl: null });
+const mockMap = (page: Page) =>
+  page.route("**/api/map", (r) =>
+    r.fulfill({
+      json: {
+        ok: true,
+        targets: [
+          found(1, 126.4),
+          found(2, 126.4006),
+          { id: "EX-003", no: "003", region: "예시", found: false, center: { lat: 33.2, lng: 126.4 }, radiusM: 2000, hints: { feature: "[예시] 특징" } },
+        ],
+      },
+    }),
+  );
+
+test("못 찾은 곳은 지도에 표시하지 않고, 특징을 먼저 보여준 뒤 눌러야 넓은 구역이 나온다", async ({ page }) => {
+  await blankMap(page);
+  await mockMap(page);
+  await page.goto("/map?id=EX-003");
+  const panel = page.getByTestId("map-selected");
+  await expect(panel.getByTestId("feature-hint")).toContainText("[예시] 특징");
+  await expect(page.getByRole("button", { name: /못 찾은 곳/ })).toHaveCount(0);
+  await panel.getByRole("button", { name: "어렵다면, 대략적인 구역 보기" }).click();
+  await expect(panel).toContainText("넓은 동그라미 안 어딘가");
+  await page.waitForTimeout(1800); // 구역으로 날아가는 시간
+  await page.screenshot({ path: "test-results/map-area.png" });
+});
+
 test("동의 없이도 지도와 목록을 보고, 정확한 위치와 이름은 오지 않는다", async ({ page }) => {
   await blankMap(page);
   const api = page.waitForResponse("**/api/map");
@@ -25,13 +54,8 @@ test("동의 없이도 지도와 목록을 보고, 정확한 위치와 이름은
   // 지도가 실제로 자리를 차지하는지 (높이가 0이면 아무것도 안 보여요)
   expect((await page.getByTestId("map").boundingBox())!.height).toBeGreaterThan(300);
   await expect(page.getByText("지도를 펼치는 중이에요")).toHaveCount(0);
-  // 처음에는 거리에서 보는 3D라 하나씩 서 있고, 멀리서 보면 붙어 있는 두 곳이 숫자로 묶여요
-  const pins = page.getByRole("button", { name: /아직 못 찾은 곳/ });
-  await expect(pins).toHaveCount(3);
-  await page.getByRole("button", { name: "제주 전체 보기" }).click();
-  await expect(pins).toHaveCount(1);
-  await page.getByRole("button", { name: /돌하르방 2곳 묶음/ }).click();
-  await expect(pins).toHaveCount(3);
+  // 못 찾은 곳은 지도 위에 표시하지 않아요
+  await expect(page.getByRole("button", { name: /못 찾은 곳|묶음/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "위치 켜기" })).toBeVisible();
   await expect(page.getByTestId("me-marker")).toHaveCount(0);
 
@@ -40,6 +64,14 @@ test("동의 없이도 지도와 목록을 보고, 정확한 위치와 이름은
   // 카메라는 돌하르방을 고르지 않아도 되는 버튼 하나뿐이고, 정보 카드에 가리지 않아요
   await page.getByRole("link", { name: "돌하르방 찍기" }).click();
   await expect(page).toHaveURL(/\/capture$/);
+});
+
+test("찾은 곳은 멀리서 보면 숫자로 묶이고, 누르면 펼쳐진다", async ({ page }) => {
+  await blankMap(page);
+  await mockMap(page);
+  await page.goto("/map");
+  await page.getByRole("button", { name: /돌하르방 2곳 묶음/ }).click();
+  await expect(page.getByRole("button", { name: /, 찾은 곳$/ })).toHaveCount(2);
 });
 
 test("위치를 켜면 나를 따라가고 가까운 순서로 바뀐다", async ({ page, context }) => {
@@ -58,11 +90,11 @@ test("위치를 켜면 나를 따라가고 가까운 순서로 바뀐다", async
 
   const list = page.getByRole("list").filter({ hasText: "No. 003" }).getByRole("listitem");
   const first = await list.first().innerText();
-  expect(first).toMatch(/\d+m/);
+  expect(first).toMatch(/이 근처|약/);
   await expect(list.last()).toContainText("No. 003");
 
   // 걸어가면 거리가 바뀌어요
-  await context.setGeolocation({ ...HERE, latitude: 33.047 });
+  await context.setGeolocation({ ...HERE, latitude: 33.1 });
   await expect(list.first()).not.toHaveText(first);
   // 내 위치는 서버로 가지 않아요
   expect(posts.join("\n")).not.toMatch(/33\.04|126\.4/);
@@ -70,6 +102,7 @@ test("위치를 켜면 나를 따라가고 가까운 순서로 바뀐다", async
 
 test("보는 방향으로 지도가 돈다", async ({ page, context }) => {
   await blankMap(page);
+  await mockMap(page);
   await context.grantPermissions(["geolocation", "accelerometer", "gyroscope", "magnetometer"]);
   await context.setGeolocation({ ...HERE, latitude: 33.0482 });
   await page.addInitScript(() => localStorage.setItem("jejudogam.locationConsent", "yes"));
@@ -154,5 +187,4 @@ test("제주도 밖에 있으면 지도는 제주에 머물고 이유를 알려�
   await page.goto("/map");
   await expect(page.getByText("지금은 제주도 밖에 있어요")).toBeVisible();
   await expect(page.getByTestId("me-marker")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /아직 못 찾은 곳/ })).toHaveCount(3);
 });

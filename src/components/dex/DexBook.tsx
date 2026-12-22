@@ -10,7 +10,9 @@ import { Chip } from "@/components/ui/Chip";
 import { DexSlot } from "@/components/ui/DexSlot";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { DexEntry } from "@/lib/dex";
+import { hintTexts } from "@/lib/hints";
 import { brand } from "@/lib/tokens";
+import { NearbyButton } from "./NearbyButton";
 import { useDexApi } from "./useDexApi";
 
 const ALL = "전체";
@@ -49,6 +51,9 @@ function DexSlots() {
   const selected = regions.includes(region) ? region : ALL;
   const shown = selected === ALL ? entries : entries.filter((e) => e.region === selected);
   const found = shown.filter((e) => e.found).length;
+  // 처음 도전하기 좋은 곳: data/hints.csv 의 입문용에 O 를 적은 곳. 모두 찾으면 사라져요.
+  const beginners = entries.filter((e) => e.hints?.beginner);
+  const showBeginners = selected === ALL && beginners.some((e) => !e.found);
 
   if (entries.length === 0) {
     return (
@@ -66,6 +71,15 @@ function DexSlots() {
         <div data-testid="progress">
           <ProgressBar value={found} max={shown.length} />
         </div>
+        <NearbyButton />
+        {showBeginners && (
+          <section aria-labelledby="beginner-title" data-testid="beginners">
+            <h2 id="beginner-title" className="mb-3 text-heading font-extrabold text-basalt">
+              처음 도전하기 좋은 곳
+            </h2>
+            <SlotGrid entries={beginners} />
+          </section>
+        )}
         {regions.length > 2 && (
           <div role="group" aria-label="지역 고르기" className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
             {regions.map((r) => (
@@ -75,18 +89,24 @@ function DexSlots() {
             ))}
           </div>
         )}
-        <ul className="grid grid-cols-3 gap-3">
-          {shown.map((e) => (
-            <li key={e.id}>
-              <DexSlot
-                no={e.no}
-                href={`/card?id=${encodeURIComponent(e.id)}`}
-                {...(e.found ? { name: e.name, photoSrc: e.photoUrl } : { silhouette: e.silhouette })}
-              />
-            </li>
-          ))}
-        </ul>
+        <SlotGrid entries={shown} />
       </div>
     </>
+  );
+}
+
+function SlotGrid({ entries }: { entries: DexEntry[] }) {
+  return (
+    <ul className="grid grid-cols-3 gap-3">
+      {entries.map((e) => (
+        <li key={e.id}>
+          <DexSlot
+            no={e.no}
+            href={`/card?id=${encodeURIComponent(e.id)}`}
+            {...(e.found ? { name: e.name, photoSrc: e.photoUrl } : { silhouette: e.silhouette, hints: hintTexts(e.hints) })}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

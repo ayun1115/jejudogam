@@ -13,7 +13,7 @@
   --color-surface: #ffffff; /* 카드 */
   --color-muted: #ece9e2; /* 연한 칸 */
   --color-line: #d9d6ce; /* 선 */
-  --color-text-soft: #656a6f; /* 연한 글자 (대비 4.5 맞춰 #8A8F94 → 조정) */
+  --color-text-soft: #5b6065; /* 연한 글자 (연한 칸 위에서도 대비 5 이상) */
   --color-text: #454b52; /* 본문 글자 */
   --color-basalt: #2b3136; /* 로고 값, 요청값 #2B3036 · 대표색: 제목, 주요 버튼, 아이콘 */
   --color-persimmon: #d56f49; /* 로고 값, 요청값 #DC6F3E · 포인트: 발견·채움 순간에만 */
@@ -38,8 +38,8 @@
   --text-body--line-height: 1.5rem;
   --text-label: 0.875rem; /* 14px 버튼·라벨 */
   --text-label--line-height: 1.25rem;
-  --text-caption: 0.75rem; /* 12px 보조 설명 */
-  --text-caption--line-height: 1rem;
+  --text-caption: 0.875rem; /* 14px 보조 설명 (읽기 쉽게 14px보다 작은 글자는 쓰지 않아요) */
+  --text-caption--line-height: 1.25rem;
 
   /* ---------- 둥글기 ---------- */
   --radius-card: 24px;
@@ -86,6 +86,8 @@ body {
   color: var(--color-text);
   background: var(--color-ivory);
   -webkit-tap-highlight-color: transparent;
+  word-break: keep-all; /* 단어 중간에서 줄이 바뀌지 않게 */
+  overflow-wrap: break-word;
   font-feature-settings: "ss06"; /* Pretendard: 둥근 느낌의 숫자 */
 }
 

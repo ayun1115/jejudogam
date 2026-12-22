@@ -1,30 +1,32 @@
 "use client";
 
-import { BookOpen, Camera, Map } from "lucide-react";
+import { BookOpen, Camera, FlaskConical, Map } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LocationConsent } from "@/components/capture/LocationConsent";
 import { HarubangBook } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
+import { HarubangSilhouette } from "@/components/ui/Harubang";
 import { Notice } from "@/components/ui/Notice";
 import { CAPTURE_RADIUS_M } from "@/lib/constants";
 import { cx } from "@/lib/cx";
+import { setDemoMode } from "@/lib/demo";
 import { useLocationPermission } from "@/lib/location";
 import { brand } from "@/lib/tokens";
 import { setWelcomeSeen, useWelcomeSeen } from "@/lib/welcome";
 
 const STEPS = 3;
 const HOW = [
-  { Icon: Map, title: "지도에서 찾아요", text: "실루엣이 있는 동그라미 안 어딘가에 돌하르방이 있어요." },
+  { Icon: Map, title: "특징으로 찾아요", text: "실루엣과 특징 힌트를 보고 어디에 있을지 맞혀 보세요." },
   { Icon: Camera, title: "앞에서 찍어요", text: `돌하르방 ${CAPTURE_RADIUS_M}m 안에서 앱 카메라로 찍으면 어떤 돌하르방인지 찾아줘요.` },
-  { Icon: BookOpen, title: "도감이 채워져요", text: "실루엣이 내 사진으로 바뀌고, 이름과 이야기가 열려요." },
+  { Icon: BookOpen, title: "도감이 채워져요", text: "실루엣이 내 사진으로 바뀌고, 이름과 위치가 열려요." },
 ];
 
 /** 처음 들어왔을 때 한 번만 보이는 안내 (내 정보에서 다시 볼 수 있어요) */
-export function Welcome() {
-  return useWelcomeSeen() ? null : <WelcomeDialog />;
+export function Welcome({ demoAllowed }: { demoAllowed: boolean }) {
+  return useWelcomeSeen() ? null : <WelcomeDialog demoAllowed={demoAllowed} />;
 }
 
-function WelcomeDialog() {
+function WelcomeDialog({ demoAllowed }: { demoAllowed: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(1);
   const location = useLocationPermission();
@@ -102,6 +104,7 @@ function WelcomeDialog() {
                   </li>
                 ))}
               </ol>
+              <SampleCard />
             </>
           )}
 
@@ -125,6 +128,23 @@ function WelcomeDialog() {
                   />
                 )
               )}
+              {demoAllowed && (
+                <div className="mt-6 text-center">
+                  <p className="mb-2 text-label font-bold text-basalt">제주에 계시지 않나요?</p>
+                  <Button
+                    full
+                    variant="secondary"
+                    icon={<FlaskConical aria-hidden size={18} strokeWidth={2.4} />}
+                    onClick={() => {
+                      setDemoMode(true);
+                      done();
+                    }}
+                  >
+                    데모 모드로 체험하기
+                  </Button>
+                  <p className="mt-2 text-caption text-text-soft">위치 확인 없이 찍어볼 수 있어요. 이때 채운 칸에는 &ldquo;데모&rdquo; 표시가 남아요.</p>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -144,5 +164,22 @@ function WelcomeDialog() {
         )}
       </div>
     </dialog>
+  );
+}
+
+/** 다 채운 카드가 어떻게 생겼는지 보여주는 예시. 진짜 하르방의 이름과 사진은 미리 알려주지 않아요. */
+function SampleCard() {
+  return (
+    <figure data-testid="sample-card" className="mt-3 flex items-center gap-4 rounded-card bg-surface p-4 shadow-soft">
+      <div className="relative flex aspect-[4/5] w-24 shrink-0 items-end justify-center overflow-hidden rounded-button bg-persimmon-soft">
+        <HarubangSilhouette className="mb-2 w-14 bg-basalt" />
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-surface px-2 text-caption font-bold text-text">예시</span>
+      </div>
+      <figcaption className="min-w-0">
+        <p className="text-caption font-bold text-persimmon-deep">이렇게 채워져요</p>
+        <p className="mt-0.5 text-heading font-extrabold text-basalt">하르방 이름</p>
+        <p className="mt-1 text-label text-text">왼쪽에는 내가 찍은 사진, 여기에는 이름과 위치, 특징이 나와요.</p>
+      </figcaption>
+    </figure>
   );
 }

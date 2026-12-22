@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Trophy } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useDexApi } from "@/components/dex/useDexApi";
 import { StateView } from "@/components/StateView";
 import { Button } from "@/components/ui/Button";
@@ -90,15 +90,21 @@ export function Achievements() {
 }
 
 function BadgeCard({ badge: b }: { badge: BadgeState }) {
-  const Icon = b.earned ? Trophy : Lock;
+  // 그림 모양대로 색을 오려내요: 받으면 진하게, 아직이면 연하게
+  const art = `url(/badges/${b.art}.svg) center / contain no-repeat`;
   return (
     <li
       data-testid={`badge-${b.id}`}
       data-earned={b.earned}
       className="flex flex-col items-center rounded-card bg-surface px-3 py-5 text-center shadow-soft"
     >
-      <span className={cx("mb-3 flex size-12 items-center justify-center rounded-full", b.earned ? "bg-persimmon-soft text-persimmon-deep" : "bg-muted text-text-soft")}>
-        <Icon aria-hidden size={22} strokeWidth={2.3} />
+      <span aria-hidden className={cx("relative mb-3 flex size-28 items-center justify-center rounded-full", b.earned ? "bg-persimmon-soft" : "bg-muted")}>
+        <span data-testid="badge-art" className={cx("size-20", b.earned ? "bg-basalt" : "bg-text-soft/45")} style={{ mask: art, WebkitMask: art }} />
+        {!b.earned && (
+          <span className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full bg-surface text-text-soft shadow-soft">
+            <Lock size={16} strokeWidth={2.4} />
+          </span>
+        )}
       </span>
       <b className={cx("text-label", b.earned ? "text-basalt" : "text-text-soft")}>{b.title}</b>
       <span className="mt-1 text-caption text-text-soft">{b.desc}</span>

@@ -5,10 +5,7 @@ import type { LatLng } from "./geo";
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 export const MAP_CREDIT = "지도: OpenFreeMap © OpenMapTiles, 데이터 © OpenStreetMap 기여자";
 
-/** 내 위치를 모를 때 처음 보여줄 곳: 제주시 도심 거리 (돌하르방 위치가 아니라 그냥 시작 화면이에요) */
-export const START_CENTER: LatLng = { lat: 33.5125, lng: 126.5225 };
-
-/** "제주 전체 보기" */
+/** "제주 전체 보기" (내 위치를 모를 때 처음 보여주는 화면이기도 해요) */
 export const JEJU_CENTER: LatLng = { lat: 33.38, lng: 126.55 };
 export const JEJU_ZOOM = 8.15;
 export const JEJU_PITCH = 40;

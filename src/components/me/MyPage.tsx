@@ -13,6 +13,7 @@ import { validateNickname } from "@/lib/nickname";
 import { getAccessToken, getExistingAccessToken } from "@/lib/supabase/browser";
 import { setWelcomeSeen } from "@/lib/welcome";
 import { DeleteAccount } from "./DeleteAccount";
+import { ExportDex } from "./ExportDex";
 import { useAccount } from "./useAccount";
 
 export function MyPage({ children }: { children?: ReactNode }) {
@@ -64,6 +65,8 @@ export function MyPage({ children }: { children?: ReactNode }) {
         </div>
       </Card>
 
+      {(account.kind === "anonymous" || account.kind === "google") && <ExportDex />}
+
       <Card className="p-2">
         <MenuLink href="/report" icon={<MessageSquarePlus aria-hidden size={20} strokeWidth={2.2} />} label="미발견 돌하르방 제보하기" />
         <MenuLink href="/privacy" icon={<ShieldCheck aria-hidden size={20} strokeWidth={2.2} />} label="개인정보와 위치 정보 안내" />
@@ -102,9 +105,14 @@ const inAppBrowser = () => /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(na
 
 function GoogleLogin({ on, busy, onLogin }: { on: boolean | null; busy: boolean; onLogin: () => void }) {
   const inApp = useSyncExternalStore(noChange, inAppBrowser, () => false);
+  const warning = "지금 도감은 이 브라우저에서만 볼 수 있어요. 브라우저 데이터를 지우면 다시 찾을 수 없어요.";
+  // 로그인을 쓸 수 없을 때는 누를 수 없는 버튼 대신, 아래의 내보내기를 알려줘요
+  if (on === false) {
+    return <p className="text-label text-text">{warning} 도감을 채웠다면 백업·내보내기로 파일을 저장해 두세요.</p>;
+  }
   return (
     <div className="space-y-3">
-      <p className="text-label text-text">로그인 없이도 쓸 수 있어요. 구글로 로그인하면 휴대폰을 바꿔도 도감이 남아요.</p>
+      <p className="text-label text-text">{warning} 구글로 로그인하면 휴대폰을 바꿔도 도감이 남아요.</p>
       {inApp && (
         <Notice title="다른 브라우저로 열어주세요">
           카카오톡 같은 앱 안에서는 구글 로그인이 안 돼요. 메뉴에서 &lsquo;다른 브라우저로 열기&rsquo;를 눌러 크롬이나 사파리로 열어주세요.
@@ -113,7 +121,6 @@ function GoogleLogin({ on, busy, onLogin }: { on: boolean | null; busy: boolean;
       <Button full disabled={busy || on !== true} onClick={onLogin}>
         구글로 로그인
       </Button>
-      {on === false && <p className="text-caption text-text-soft">구글 로그인은 아직 준비 중이에요. 지금은 로그인 없이 써주세요.</p>}
     </div>
   );
 }

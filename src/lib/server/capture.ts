@@ -154,7 +154,7 @@ export const CAPTURE_REASON_TEXT: Record<string, string> = {
   gps_inaccurate: "위치가 정확하지 않아요. 하늘이 보이는 곳에서 잠시 기다린 뒤 찍어주세요.",
   gps_stale: "위치 정보가 오래됐어요. 다시 찍어주세요.",
   too_far: "아직 멀어요, 더 가까이 가보세요.",
-  none_near: `여기서 ${CAPTURE_RADIUS_M}m 안에는 도감에 있는 돌하르방이 없어요. 지도에서 ? 구역을 확인해주세요.`,
+  none_near: `여기서 ${CAPTURE_RADIUS_M}m 안에는 도감에 있는 돌하르방이 없어요. 특징 힌트를 다시 읽어보세요.`,
   not_statue: "사진에서 돌하르방을 찾지 못했어요. 돌하르방이 화면에 크게 나오게 다시 찍어주세요.",
   different_statue: "이곳의 돌하르방과 달라 보여요. 얼굴이 잘 보이게 정면에서 다시 찍어주세요.",
   choose_invalid: "고른 돌하르방을 확인하지 못했어요. 다시 찍어주세요.",

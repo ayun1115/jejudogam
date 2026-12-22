@@ -5,7 +5,7 @@ export const colors = {
   surface: "#FFFFFF",
   muted: "#ECE9E2",
   line: "#D9D6CE",
-  textSoft: "#656A6F",
+  textSoft: "#5B6065",
   text: "#454B52",
   basalt: "#2B3136",
   persimmon: "#D56F49",

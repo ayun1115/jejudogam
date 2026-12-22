@@ -95,11 +95,11 @@ test("구글 로그인을 취소해도 지금 도감은 그대로다", async ({ 
   await expectFound(page, 1);
 });
 
-test("구글 로그인이 아직 꺼져 있으면 버튼을 막고 알려준다", async ({ page }) => {
+test("구글 로그인이 꺼져 있으면 버튼 대신 내보내기를 알려준다", async ({ page }) => {
   await page.route("**/auth/v1/settings", (r) => r.fulfill({ json: { external: { google: false } } }));
   await page.goto("/me");
-  await expect(page.getByText("구글 로그인은 아직 준비 중이에요", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "구글로 로그인" })).toBeDisabled();
+  await expect(page.getByText("백업·내보내기로 파일을 저장", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "구글로 로그인" })).toHaveCount(0);
 });
 
 test("탈퇴는 한 번 더 확인하고, 기록과 사진을 실제로 지운다", async ({ page, context }) => {

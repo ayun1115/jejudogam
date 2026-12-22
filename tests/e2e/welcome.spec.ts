@@ -55,3 +55,17 @@ test("위치가 꺼져 있어도 안내를 마칠 수 있고, 다른 화면에�
   await guide.getByRole("button", { name: "도감 보러 가기" }).click();
   await expect(guide).toHaveCount(0);
 });
+
+test("제주 밖에서도 세 번만 누르면 데모 모드로 시작한다", async ({ page }) => {
+  await page.goto("/");
+  const guide = page.getByRole("dialog", { name: "처음 안내" });
+  await guide.getByRole("button", { name: "다음" }).click();
+  await expect(guide.getByTestId("sample-card")).toContainText("예시");
+  await guide.getByRole("button", { name: "다음" }).click();
+  await guide.getByRole("button", { name: "데모 모드로 체험하기" }).click();
+  await expect(guide).toHaveCount(0);
+  await expect(page.getByTestId("demo-banner")).toBeVisible();
+  // 위치를 묻지 않고 바로 지도로 가요
+  await page.getByRole("button", { name: "가까운 하르방 찾기" }).click();
+  await expect(page).toHaveURL(/\/map$/);
+});

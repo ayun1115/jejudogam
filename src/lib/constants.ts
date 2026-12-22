@@ -4,9 +4,9 @@
 /** 실제 돌하르방에서 이 거리(m) 안이면 수집 성공 */
 export const CAPTURE_RADIUS_M = 50;
 
-/** 지도에 보이는 "?" 원 반지름의 최소·최대 (m) */
-export const HINT_RADIUS_MIN_M = 50;
-export const HINT_RADIUS_MAX_M = 100;
+/** 못 찾은 돌하르방의 "대략적인 구역" 반지름의 최소·최대 (m). 위치를 바로 알 수 없게 넓게 잡아요. */
+export const HINT_RADIUS_MIN_M = 1500;
+export const HINT_RADIUS_MAX_M = 2500;
 
 /**
  * 원의 중심을 실제 위치에서 얼마나 옮길지 (반지름 대비 최대 비율).

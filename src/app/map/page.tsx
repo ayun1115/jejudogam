@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "지도" };
 export default function MapPage() {
   return (
     <section>
-      <PageHeader title="지도" sub="? 구역 안에서 돌하르방을 찾아보세요." />
+      <PageHeader title="지도" sub="특징 힌트를 읽고 돌하르방을 찾아보세요." />
       <MapView />
       <SourceNote extra={MAP_CREDIT} />
     </section>

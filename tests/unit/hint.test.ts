@@ -8,7 +8,7 @@ const SEA = { lat: 33.0, lng: 126.5 };
 const SALT = "test-salt-only-for-unit-tests";
 
 describe("computeHintCircle (오프셋 원 계산)", () => {
-  it("반지름은 50~100m", () => {
+  it("반지름은 1.5~2.5km", () => {
     for (let i = 0; i < 200; i++) {
       const { radiusM } = computeHintCircle(`id-${i}`, SEA, SALT);
       expect(radiusM).toBeGreaterThanOrEqual(HINT_RADIUS_MIN_M);

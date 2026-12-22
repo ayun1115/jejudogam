@@ -10,7 +10,10 @@ import { Badge } from "@/components/ui/Chip";
 import { MysteryHarubang } from "@/components/ui/Harubang";
 import { PhotoImage } from "@/components/ui/PhotoImage";
 import type { DexDetail } from "@/lib/dex";
+import { hintTexts } from "@/lib/hints";
+import { FeatureHint } from "./FeatureHint";
 import { AliasEditor } from "./AliasEditor";
+import { ShareCard } from "./ShareCard";
 import { useDexApi } from "./useDexApi";
 
 const pickDetail = (json: Record<string, unknown>) => json.detail as DexDetail;
@@ -73,10 +76,16 @@ export function DexCard({ id }: { id: string }) {
             <p className="text-label font-bold text-text-soft">No. {d.no}</p>
             <MysteryHarubang kind={d.silhouette} className="w-36" />
             <h1 className="text-title font-extrabold text-text-soft">???</h1>
-            <Badge>{d.region}</Badge>
-            <p className="text-label text-text">지도에서 찾아가 카메라로 찍으면 이름과 이야기가 열려요.</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Badge>{d.region}</Badge>
+              {hintTexts(d.hints).map((h) => (
+                <Badge key={h}>{h}</Badge>
+              ))}
+            </div>
+            {d.hints?.feature && <FeatureHint text={d.hints.feature} />}
+            <p className="text-label text-text">특징을 보고 찾아가 카메라로 찍으면 이름과 위치가 열려요.</p>
           </Card>
-          <Link href="/map" className={buttonClass("primary", "lg", true)}>
+          <Link href={`/map?id=${encodeURIComponent(d.id)}`} className={buttonClass("primary", "lg", true)}>
             <MapIcon aria-hidden size={20} strokeWidth={2.4} />
             지도에서 찾기
           </Link>
@@ -102,12 +111,16 @@ export function DexCard({ id }: { id: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Badge>{d.region}</Badge>
+              {hintTexts(d.hints).map((h) => (
+                <Badge key={h}>{h}</Badge>
+              ))}
               <Badge tone="found">수집 완료</Badge>
               {d.isDemo && <Badge tone="demo">데모</Badge>}
             </div>
           </div>
         </Card>
 
+        {d.photoUrl && <ShareCard photoUrl={d.photoUrl} no={d.no} name={shownName} />}
         <AliasEditor
           id={d.id}
           alias={d.alias}
@@ -129,7 +142,6 @@ export function DexCard({ id }: { id: string }) {
             {d.officialName && <Info label="정식 명칭" value={d.officialName} />}
             {d.commonName !== d.baseName && <Info label="많이 불리는 이름" value={d.commonName} />}
             <Info label="위치" value={d.locationDesc} />
-            <Info label="유래·역사" value={d.origin} />
             <Info label="특징" value={d.features} />
             {d.description && <Info label="설명" value={d.description} />}
             <Info label="처음 등록한 날" value={dateText(d.collectedAt)} />

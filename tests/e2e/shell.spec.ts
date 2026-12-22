@@ -40,6 +40,9 @@ test("데모 모드를 켜면 큰 '데모' 띠가 보인다", async ({ page }) =
   await expect(page.getByTestId("demo-banner")).toBeVisible();
   await page.goto("/");
   await expect(page.getByTestId("demo-banner")).toBeVisible();
+  // 띠에서 바로 끌 수 있어요
+  await page.getByRole("button", { name: "데모 모드 끄기" }).click();
+  await expect(page.getByTestId("demo-banner")).toHaveCount(0);
 });
 
 test("모든 화면에 데이터 출처가 있다", async ({ page }) => {

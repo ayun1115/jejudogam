@@ -17,6 +17,7 @@ import { useDemoMode } from "@/lib/demo";
 import type { DexEntry } from "@/lib/dex";
 import type { PhotoCheckResult } from "@/lib/server/capture";
 import { getFreshFix, useLocationPermission, type Fix } from "@/lib/location";
+import { takeSaveNote } from "@/lib/save-note";
 import { getAccessToken } from "@/lib/supabase/browser";
 
 /** 이보다 오래된 위치는 찍을 때 다시 받아요 */
@@ -40,7 +41,7 @@ type Phase =
   | { kind: "uploading"; url: string }
   /** 가까이에 여러 개가 있거나 이미 채운 칸일 때 */
   | { kind: "choose"; shot: Shot; candidates: DexEntry[] }
-  | { kind: "done"; url: string; id: string; name: string; replaced: boolean; photoCheck: PhotoCheckResult }
+  | { kind: "done"; url: string; id: string; name: string; replaced: boolean; photoCheck: PhotoCheckResult; saveNote: boolean }
   | { kind: "error"; title: string; message: string; resend?: Shot };
 
 /** 카메라 화면을 사진(JPEG)으로 만들어요. 캔버스로 다시 그리면 사진 속 위치·시간 정보는 사라져요. */
@@ -249,7 +250,8 @@ export function CameraCapture({ dolharubangId }: { dolharubangId: string | null 
         return;
       }
       tokenRef.current = null;
-      setPhase({ kind: "done", url, id: json.id, name: json.name, replaced: json.replaced, photoCheck: json.photoCheck });
+      const saveNote = await takeSaveNote().catch(() => false);
+      setPhase({ kind: "done", url, id: json.id, name: json.name, replaced: json.replaced, photoCheck: json.photoCheck, saveNote });
     } catch {
       setPhase({
         kind: "error",
@@ -287,6 +289,7 @@ export function CameraCapture({ dolharubangId }: { dolharubangId: string | null 
           )}
           {demo && <p className="mt-1 text-caption text-text-soft">데모 모드로 채운 칸이에요</p>}
         </div>
+        {phase.saveNote && <SaveNote onClose={() => setPhase({ ...phase, saveNote: false })} />}
         <Link href={`/card?id=${encodeURIComponent(phase.id)}`} className={buttonClass("primary", "lg", true)}>
           카드 보기
         </Link>
@@ -473,5 +476,30 @@ export function CameraCapture({ dolharubangId }: { dolharubangId: string | null 
         </p>
       </Card>
     </div>
+  );
+}
+
+/** 첫 수집 뒤 한 번만 나오는 안내 */
+function SaveNote({ onClose }: { onClose: () => void }) {
+  return (
+    <Card className="w-full space-y-3 text-left" data-testid="save-note">
+      <div className="flex items-start gap-3">
+        <CircleAlert aria-hidden size={20} strokeWidth={2.4} className="mt-0.5 shrink-0 text-basalt" />
+        <div className="flex-1">
+          <p className="text-label font-extrabold text-basalt">이 도감은 지금 쓰는 브라우저에서만 볼 수 있어요</p>
+          <p className="mt-1 text-label text-text">
+            브라우저 데이터를 지우면 다시 찾을 수 없어요. 내 정보에서 구글로 로그인하거나 도감을 파일로 내보내 두세요.
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="ghost" onClick={onClose}>
+          알겠어요
+        </Button>
+        <Link href="/me" className={buttonClass("secondary")}>
+          내 정보로
+        </Link>
+      </div>
+    </Card>
   );
 }

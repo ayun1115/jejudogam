@@ -19,7 +19,6 @@ import {
   MAP_TIMEOUT_MS,
   MAX_PITCH,
   PIN_LABEL_MIN_SCALE,
-  START_CENTER,
   STATUE_MIN_ZOOM,
   STATUE_PX,
   pinScale,
@@ -49,12 +48,12 @@ const streetPadding = (map: MapLibreMap) => ({
   right: 0,
 });
 
-/** "?" 원을 지도에 그릴 모양으로 */
-function circles(targets: readonly MapTarget[]) {
+/** 보기로 한 못 찾은 곳 하나의 넓은 구역만 그려요 */
+function circles(targets: readonly MapTarget[], areaId: string | null) {
   return {
     type: "FeatureCollection" as const,
     features: targets.flatMap((t) => {
-      if (t.found) return [];
+      if (t.found || t.id !== areaId) return [];
       const ring = Array.from({ length: 49 }, (_, i) =>
         toLngLat(destinationPoint(t.center, ((i % 48) / 48) * 2 * Math.PI, t.radiusM)),
       );
@@ -80,6 +79,7 @@ type Live = {
 export function JejuMap({
   ref,
   targets,
+  areaId,
   me,
   follow,
   headingRef,
@@ -90,6 +90,8 @@ export function JejuMap({
 }: {
   ref: Ref<JejuMapHandle>;
   targets: readonly MapTarget[];
+  /** 대략적인 구역을 보기로 한 못 찾은 곳 */
+  areaId: string | null;
   me: LatLng | null;
   follow: boolean;
   headingRef: RefObject<number | null>;
@@ -101,9 +103,9 @@ export function JejuMap({
   const boxRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<Live | null>(null);
   // 지도는 한 번만 만들고, 바뀌는 값은 여기에서 꺼내 써요
-  const latest = useRef({ targets, me, follow, onSelect, onUserMove, onReady, onFail });
+  const latest = useRef({ targets, areaId, me, follow, onSelect, onUserMove, onReady, onFail });
   useEffect(() => {
-    latest.current = { targets, me, follow, onSelect, onUserMove, onReady, onFail };
+    latest.current = { targets, areaId, me, follow, onSelect, onUserMove, onReady, onFail };
   });
 
   /** 보이는 나와 카메라가 실제 위치·방향을 조금씩 부드럽게 따라가요. 다 따라가면 멈춰서 배터리를 아껴요. */
@@ -154,7 +156,8 @@ export function JejuMap({
     if (!live) return;
     const zoom = live.map.getZoom();
     const standing = zoom >= STATUE_MIN_ZOOM;
-    const groups = groupTargets(latest.current.targets, zoom);
+    // 못 찾은 곳은 위치를 알려주지 않게 표시를 올리지 않아요
+    const groups = groupTargets(latest.current.targets.filter((t) => t.found), zoom);
     const drawn = `${standing}|` + groups.map((g) => g.targets.map((t) => t.id).join(",")).join("|");
     if (!force && drawn === live.drawn) return;
     live.drawn = drawn;
@@ -184,7 +187,7 @@ export function JejuMap({
     const live = liveRef.current;
     if (!live) return;
     drawPins(true);
-    live.map.getSource<GeoJSONSource>("hints")?.setData(circles(latest.current.targets));
+    live.map.getSource<GeoJSONSource>("hints")?.setData(circles(latest.current.targets, latest.current.areaId));
   }, [drawPins]);
 
   const drawMe = useCallback(() => {
@@ -253,10 +256,10 @@ export function JejuMap({
         const map = new lib.Map({
           container: boxRef.current,
           style: toDogamStyle(style),
-          center: toLngLat(START_CENTER),
-          zoom: FOLLOW_ZOOM - 0.6,
-          pitch: FOLLOW_PITCH,
-          bearing: -20,
+          // 내 위치를 모르면 제주 전체를 보여주고, 알면 내 쪽으로 날아가요
+          center: toLngLat(JEJU_CENTER),
+          zoom: JEJU_ZOOM,
+          pitch: JEJU_PITCH,
           maxPitch: MAX_PITCH,
           minZoom: MAP_MIN_ZOOM,
           maxBounds: [MAP_BOUNDS.west, MAP_BOUNDS.south, MAP_BOUNDS.east, MAP_BOUNDS.north],
@@ -300,7 +303,7 @@ export function JejuMap({
           if (cancelled) return;
           opened = true;
           window.clearTimeout(timer);
-          map.addSource("hints", { type: "geojson", data: circles(latest.current.targets) });
+          map.addSource("hints", { type: "geojson", data: circles(latest.current.targets, latest.current.areaId) });
           map.addLayer({ id: "hints-fill", type: "fill", source: "hints", paint: { "fill-color": colors.basalt, "fill-opacity": 0.12 } });
           map.addLayer({
             id: "hints-line",
@@ -353,7 +356,7 @@ export function JejuMap({
     };
   }, [chase, drawMe, drawPins, drawTargets, flyToMe]);
 
-  useEffect(() => drawTargets(), [targets, drawTargets]);
+  useEffect(() => drawTargets(), [targets, areaId, drawTargets]);
 
   useEffect(() => drawMe(), [me, drawMe]);
 
@@ -370,6 +373,19 @@ export function JejuMap({
       showTarget: (t) => {
         const live = liveRef.current;
         if (!live) return;
+        if (!t.found) {
+          // 구역 전체가 카메라 버튼과 정보 카드 위쪽에 들어오게
+          const { clientWidth: w, clientHeight: h } = live.map.getContainer();
+          const metersPerPx = (t.radiusM * 2.3) / Math.min(w, h * 0.27);
+          live.map.flyTo({
+            center: toLngLat(t.center),
+            zoom: Math.log2((78_271.5 * Math.cos((t.center.lat * Math.PI) / 180)) / metersPerPx),
+            pitch: 0,
+            padding: { top: 0, bottom: h * 0.7, left: 0, right: 0 },
+            duration: 1500,
+          });
+          return;
+        }
         live.map.flyTo({
           center: toLngLat(t.center),
           zoom: 16.3,

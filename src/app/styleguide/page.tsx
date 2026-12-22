@@ -39,7 +39,7 @@ const TYPE = [
   { cls: "text-heading font-extrabold", name: "heading · 18/26 · 800", sample: "12/40 수집" },
   { cls: "text-body font-medium", name: "body · 16/24 · 500", sample: "구역 안에서 돌하르방을 찾아 찍어보세요." },
   { cls: "text-label font-bold", name: "label · 14/20 · 700", sample: "사진 찍기" },
-  { cls: "text-caption font-semibold", name: "caption · 12/16 · 600", sample: "데이터 출처: 직접 수집" },
+  { cls: "text-caption font-semibold", name: "caption · 14/20 · 600", sample: "데이터 출처: 직접 수집" },
 ];
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -162,7 +162,7 @@ export default function StyleguidePage() {
 
       <Section title="알림">
         <div className="space-y-3">
-          <Notice title="? 구역 안에 들어왔어요">주변을 둘러보고 돌하르방을 찾아 찍어보세요.</Notice>
+          <Notice title="이 근처 어딘가에 있어요">주변을 둘러보고 돌하르방을 찾아 찍어보세요.</Notice>
           <Notice tone="found" title="새 돌하르방을 채웠어요">도감 12/40</Notice>
           <Notice tone="error" title="아직 멀어요, 더 가까이 가보세요">돌하르방까지 약 120m 남았어요.</Notice>
           <Notice tone="offline" title="오프라인이에요">연결되면 사진을 올릴 수 있어요.</Notice>
@@ -185,7 +185,7 @@ export default function StyleguidePage() {
             <Navigation aria-hidden size={20} strokeWidth={2.4} />
           </span>
           <div className="flex-1">
-            <p className="text-label font-bold text-basalt">가장 가까운 ? 구역</p>
+            <p className="text-label font-bold text-basalt">가장 가까운 곳</p>
             <p className="text-caption text-text-soft">예시 데이터</p>
           </div>
           <p className="text-heading font-extrabold text-basalt">
@@ -203,7 +203,7 @@ export default function StyleguidePage() {
       <Section title="상태 화면">
         <div className="space-y-3">
           <StateView kind="loading" title="불러오는 중이에요" />
-          <StateView kind="empty" title="아직 채운 칸이 없어요" description="지도에서 가까운 ? 구역을 찾아보세요." />
+          <StateView kind="empty" title="아직 채운 칸이 없어요" description="특징 힌트를 읽고 가까운 곳부터 찾아보세요." />
           <StateView kind="error" title="사진을 올리지 못했어요" description="잠시 후 다시 시도해주세요." />
           <StateView kind="offline" title="오프라인이에요" description="인터넷에 연결되면 다시 볼 수 있어요." />
         </div>
