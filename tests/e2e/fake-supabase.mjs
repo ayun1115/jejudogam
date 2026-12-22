@@ -3,6 +3,8 @@
 // RLS 같은 실제 보안 규칙까지 시험하지는 못해요.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { checkRows } from "../../scripts/dol-csv.mjs";
 
 const PORT = 54329;
 // [예시] 바다 위 좌표의 가짜 돌하르방 (진짜 데이터 아님)
@@ -20,6 +22,11 @@ const db = {
   collections: [],
   capture_token_uses: [],
 };
+// 화면 미리보기용: FAKE_DATA_CSV 에 CSV 경로를 주면 [예시] 대신 그 데이터를 보여줘요 (시험에서는 안 써요)
+if (process.env.FAKE_DATA_CSV) {
+  const { rows } = checkRows(readFileSync(process.env.FAKE_DATA_CSV, "utf8"));
+  db.dolharubang = rows.map((r) => ({ ...r, source: "direct", is_published: true }));
+}
 const users = new Map();
 const files = new Map();
 

@@ -9,7 +9,7 @@ import { StateView } from "@/components/StateView";
 import { LoadingStory } from "@/components/story/LoadingStory";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { HarubangSilhouette } from "@/components/ui/Harubang";
+import { HarubangSilhouette, MysteryHarubang } from "@/components/ui/Harubang";
 import { Notice } from "@/components/ui/Notice";
 import { PhotoImage } from "@/components/ui/PhotoImage";
 import { cx } from "@/lib/cx";
@@ -56,7 +56,7 @@ function CameraButton({ near }: { near: boolean }) {
 function Thumb({ target }: { target: MapTarget }) {
   return (
     <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-      {target.found ? <PhotoImage src={target.photoUrl} alt="" /> : <HarubangSilhouette className="w-5 bg-text-soft" />}
+      {target.found ? <PhotoImage src={target.photoUrl} alt="" /> : <MysteryHarubang kind={target.silhouette} className="w-5" />}
     </span>
   );
 }

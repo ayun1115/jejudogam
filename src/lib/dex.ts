@@ -1,7 +1,37 @@
 // 도감에서 서버와 화면이 주고받는 데이터 모양
 
 /** 특징이 보이는 전용 실루엣. 그림은 public/silhouettes/ 에 같은 이름으로 있어요. */
-export type SilhouetteKind = "knives";
+export type SilhouetteKind =
+  | "knives"
+  | "half-heart"
+  | "laptop"
+  | "coral"
+  | "sunglasses"
+  | "tray"
+  | "goggles"
+  | "junk-giant"
+  | "pierced"
+  | "torch"
+  | "archer"
+  | "diver"
+  | "giant"
+  | "costume"
+  | "thumbs"
+  | "window-eyes"
+  | "burger-hat"
+  | "wings"
+  | "guitar"
+  | "shush"
+  | "crowd"
+  | "fashion"
+  | "family"
+  | "round-hat"
+  | "santa"
+  | "eleven"
+  | "tiny"
+  | "knit"
+  | "camera"
+  | "walking";
 
 /** 도감 한 칸. 못 찾은 칸에는 이름·사진이 아예 없어요. */
 export type DexEntry =

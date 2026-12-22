@@ -5,6 +5,7 @@ import { roundLatLng } from "../geo";
 import type { MapTarget } from "../map-targets";
 import { dexNo, type CollectionRow, type DolRow } from "./dex";
 import { computeHintCircle } from "./hint";
+import { silhouetteOf } from "./silhouette";
 
 export type MapRow = Pick<DolRow, "id" | "name" | "official_name" | "region"> & { lat: number; lng: number };
 
@@ -20,7 +21,8 @@ export function toMapTargets(
     const c = byId.get(d.id);
     if (!c) {
       const hint = computeHintCircle(d.id, { lat: d.lat, lng: d.lng }, salt);
-      return { ...base, found: false, center: roundLatLng(hint.center, 6), radiusM: hint.radiusM };
+      const silhouette = silhouetteOf(d);
+      return { ...base, found: false, center: roundLatLng(hint.center, 6), radiusM: hint.radiusM, ...(silhouette && { silhouette }) };
     }
     return {
       ...base,

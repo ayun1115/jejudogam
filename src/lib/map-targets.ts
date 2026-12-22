@@ -1,10 +1,11 @@
 // 지도에서 서버와 화면이 주고받는 데이터 모양과 거리 계산
 import { GROUP_MAX_ZOOM, GROUP_PX } from "./map-config";
+import type { SilhouetteKind } from "./dex";
 import { distanceMeters, distanceToCircleEdge, type LatLng } from "./geo";
 
 export type MapTarget =
-  /** 못 찾은 곳: 일부러 흐린 원만. 정확한 좌표와 이름은 없어요. */
-  | { id: string; no: string; region: string; found: false; center: LatLng; radiusM: number }
+  /** 못 찾은 곳: 일부러 흐린 원만. 정확한 좌표와 이름은 없고, 실루엣 종류만 알려줘요. */
+  | { id: string; no: string; region: string; found: false; center: LatLng; radiusM: number; silhouette?: SilhouetteKind }
   | { id: string; no: string; region: string; found: true; center: LatLng; name: string; photoUrl: string | null };
 
 /** 내 위치에서 남은 거리(m). 못 찾은 곳은 원 가장자리까지, 원 안이면 0. */

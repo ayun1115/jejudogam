@@ -1,1 +1,1 @@
-id,name,region,lat,lng,description,features,collected_on
+﻿id,name,official_name,region,lat,lng,location_desc,origin,description,features,pair_group,ref_photo_path,collected_on,source_detail,memo_coord,memo_url

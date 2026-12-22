@@ -35,24 +35,39 @@
 
 ## 5. 돌하르방 데이터 넣기 (CSV)
 
-1. `data/dolharubang_template.csv` 를 엑셀이나 구글 시트로 열어요.
-2. 한 줄에 돌하르방 하나씩 채워요.
+지금 데이터는 `data/top30.csv` 에 있어요(구글 시트 "TOP 30"). 한 줄에 돌하르방 하나예요.
+새로 만들 때는 `data/dolharubang_template.csv` 를 엑셀이나 구글 시트로 열어 채우고 **CSV UTF-8** 형식으로 저장해요.
 
 | 칸 | 예 | 설명 |
 |---|---|---|
-| `id` | `JJ-001` | 겹치지 않는 번호 |
-| `name` | 관덕정 돌하르방 1 | 이름 |
-| `region` | 제주시 | 지역 필터에 쓰여요 |
-| `lat` | 33.xxxxxx | 위도 — **현장에서 직접 확인한 값** |
-| `lng` | 126.xxxxxx | 경도 — **현장에서 직접 확인한 값** |
-| `description` | … | 설명(수집 후 공개) |
-| `features` | … | 특징(수집 후 공개) |
-| `collected_on` | 2026-12-21 | 위치를 확인한 날 (YYYY-MM-DD) |
+| `id` | `JJ-001` | 겹치지 않는 번호. 도감 순서가 돼요 |
+| `name` | 슉슈슉르방 | 많이 불리는 이름 |
+| `official_name` | | 정식 명칭(모르면 빈칸) |
+| `region` | 북부 | 지역 필터에 쓰여요 |
+| `lat`, `lng` | 33.xxxxxx, 126.xxxxxx | 위도, 경도 |
+| `location_desc` | … | 위치 설명(수집 후 공개) |
+| `origin` | | 유래·역사(확인된 것만, 모르면 빈칸) |
+| `features`, `description` | … | 특징, 설명(수집 후 공개) |
+| `pair_group` | | 짝끼리 같은 값 |
+| `ref_photo_path` | | 기준 사진 경로(보관함 `ref-photos` 안) |
+| `collected_on` | 2026-12-22 | **현장에서** 위치를 확인한 날(안 했으면 빈칸) |
+| `source_detail` | … | 출처 |
+| `memo_…` | … | 우리끼리 보는 메모. 데이터베이스에는 안 들어가요 |
 
-> 좌표 얻는 법: 돌하르방 바로 옆에서 휴대폰 지도 앱으로 현재 위치를 길게 눌러 좌표를 복사해요.
+1. 검사만 하기(아무것도 안 바뀌어요): `npm run import:data`
+2. 진짜로 넣기: `npm run import:data -- --write`
 
-3. **CSV UTF-8** 형식으로 저장해요(한글 깨짐 방지).
-4. Supabase **Table Editor → dolharubang → Insert → Import data from CSV** 로 올려요.
+같은 번호가 이미 있으면 새 내용으로 바뀌고, 지워지는 것은 없어요.
+
+> ⚠️ TOP 30의 좌표는 장소(건물·공원) 기준이에요. `memo_coord` 에 "현장 확인 필요"라고 적힌 곳은
+> 돌하르방과 50m 넘게 떨어져 있을 수 있고, 그러면 옆에 서 있어도 수집이 안 돼요.
+> 좌표 고치는 법: 돌하르방 바로 옆에서 휴대폰 지도 앱의 현재 위치를 길게 눌러 좌표를 복사 → CSV의 `lat`, `lng` 를 바꾸고 `collected_on` 에 날짜를 적은 뒤 다시 넣어요.
+
+### 전용 실루엣
+
+그림은 `public/silhouettes/`, 원본 점은 `art/silhouettes/shapes.txt` 에 있어요(참고 사진의 윤곽을 따라 찍은 점).
+점을 고친 뒤 `python art/silhouettes/build.py` 를 실행하면 그림이 새로 만들어져요.
+이름과 실루엣의 짝은 `src/lib/server/silhouette.ts` 에 있어요. 이름을 바꾸면 여기도 바꿔야 해요.
 
 ### 테스트용 [예시] 데이터
 
