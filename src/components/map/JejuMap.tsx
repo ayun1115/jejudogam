@@ -381,7 +381,7 @@ export function JejuMap({
             center: toLngLat(t.center),
             zoom: Math.log2((78_271.5 * Math.cos((t.center.lat * Math.PI) / 180)) / metersPerPx),
             pitch: 0,
-            padding: { top: 0, bottom: h * 0.7, left: 0, right: 0 },
+            padding: { top: 0, bottom: h * 0.67, left: 0, right: 0 },
             duration: 1500,
           });
           return;

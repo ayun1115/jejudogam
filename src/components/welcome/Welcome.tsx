@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Camera, FlaskConical, Map } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LocationConsent } from "@/components/capture/LocationConsent";
 import { HarubangBook } from "@/components/Logo";
@@ -29,6 +30,7 @@ export function Welcome({ demoAllowed }: { demoAllowed: boolean }) {
 function WelcomeDialog({ demoAllowed }: { demoAllowed: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(1);
+  const router = useRouter();
   const location = useLocationPermission();
   const done = () => setWelcomeSeen(true);
 
@@ -138,6 +140,7 @@ function WelcomeDialog({ demoAllowed }: { demoAllowed: boolean }) {
                     onClick={() => {
                       setDemoMode(true);
                       done();
+                      router.push("/map");
                     }}
                   >
                     데모 모드로 체험하기

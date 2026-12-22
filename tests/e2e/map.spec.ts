@@ -188,3 +188,36 @@ test("제주도 밖에 있으면 지도는 제주에 머물고 이유를 알려�
   await expect(page.getByText("지금은 제주도 밖에 있어요")).toBeVisible();
   await expect(page.getByTestId("me-marker")).toHaveCount(0);
 });
+
+test("지도에서 데모 모드를 켜고 끄면 표시와 내 정보에도 바로 반영된다", async ({ page }) => {
+  await blankMap(page);
+  await page.goto("/map");
+  const toggle = page.getByRole("switch", { name: "데모 위치 모드" });
+  const badge = page.getByTestId("demo-badge");
+  await expect(toggle).toHaveText("데모 꺼짐");
+  await expect(badge).toHaveCount(0);
+  const [title, box] = [(await page.getByRole("heading", { name: "지도" }).boundingBox())!, (await toggle.boundingBox())!];
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(title.x + title.width).toBeLessThan(box.x);
+  await toggle.click();
+  await expect(toggle).toHaveText("데모 켜짐");
+  await expect(badge).toBeVisible();
+  await expect(page.getByTestId("me-marker")).toBeVisible();
+
+  // 내 정보에서 끄면 지도에서도 꺼져 있어요
+  const nav = page.getByRole("navigation", { name: "주요 메뉴" });
+  await nav.getByRole("link", { name: /내 정보/ }).click();
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await nav.getByRole("link", { name: /지도/ }).click();
+  await expect(toggle).toHaveText("데모 꺼짐");
+  await expect(badge).toHaveCount(0);
+});
+
+test("지도가 안 떠도 데모 사용 중 표시가 보인다", async ({ page }) => {
+  await page.route(STYLE, (r) => r.abort());
+  await page.goto("/map");
+  await page.getByRole("switch", { name: "데모 위치 모드" }).click();
+  await expect(page.getByText("지도를 불러오지 못했어요")).toBeVisible();
+  await expect(page.getByTestId("demo-badge")).toBeVisible();
+});

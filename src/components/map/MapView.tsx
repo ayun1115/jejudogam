@@ -22,6 +22,7 @@ import { isInJeju, JEJU_CENTER, ROUGH_ACCURACY_M } from "@/lib/map-config";
 import { sortTargets, type MapTarget } from "@/lib/map-targets";
 import { useHeading } from "@/lib/useHeading";
 import { useWatchPosition } from "@/lib/useWatchPosition";
+import { DemoBadge } from "./DemoControls";
 import { JejuMap, type JejuMapHandle } from "./JejuMap";
 
 const pickTargets = (json: Record<string, unknown>) => json.targets as MapTarget[];
@@ -129,6 +130,7 @@ export function MapView() {
       </Suspense>
       {mapState === "failed" ? (
         <>
+          <DemoBadge />
           <Notice tone="error" title="지도를 불러오지 못했어요">
             아래 목록에서 가까운 곳과 거리는 볼 수 있어요. 인터넷 연결을 확인하고 다시 들어와 주세요.
           </Notice>
@@ -154,6 +156,7 @@ export function MapView() {
             onReady={() => setMapState("ready")}
             onFail={() => setMapState("failed")}
           />
+          <DemoBadge className="absolute left-3 top-3 z-20" />
 
           {mapState === "loading" && (
             <div
