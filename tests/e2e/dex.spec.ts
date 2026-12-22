@@ -56,7 +56,9 @@ test("멀리 있으면 등록되지 않는다", async ({ page }) => {
 test("찍어서 채우고, 별명을 붙이고, 사진을 바꾼다", async ({ page, request }) => {
   await page.goto("/");
   await slot(page, "002").click();
-  await page.getByRole("link", { name: "찍어서 채우기" }).click();
+  // 못 찾은 카드에서는 바로 찍지 않고 지도로 안내해요
+  await expect(page.getByRole("link", { name: "지도에서 찾기" })).toHaveAttribute("href", "/map");
+  await page.goto("/capture?id=EX-002");
   await consent(page);
   await shootAndSubmit(page);
 
@@ -117,4 +119,33 @@ test("별명 API는 서버에서도 검사한다", async ({ page, request }) => 
   expect((await request.patch("/api/dex/EX-001", { headers, data: { alias: "별명" } })).status()).toBe(404);
   await page.goto("/card?id=NOPE");
   await expect(page.getByText("도감에 없는 돌하르방이에요.")).toBeVisible();
+});
+
+test("특징이 있는 돌하르방은 미등록 상태에서 전용 실루엣이 보인다", async ({ page }) => {
+  const hidden = { id: "EX-S", no: "001", region: "예시", found: false, silhouette: "knives" };
+  await page.route("**/api/dex", (r) => r.fulfill({ json: { ok: true, entries: [hidden, { ...hidden, id: "EX-T", no: "002", silhouette: undefined }] } }));
+  await page.route("**/api/dex/EX-S", (r) => r.fulfill({ json: { ok: true, detail: hidden } }));
+  const image = page.waitForResponse("**/silhouettes/knives.svg");
+  await page.goto("/");
+  await expect(page.getByTestId("silhouette-knives")).toHaveCount(1);
+  expect((await image).status()).toBe(200);
+  await page.getByRole("link", { name: /001번/ }).click();
+  await expect(page.getByRole("heading", { name: "???" })).toBeVisible();
+  await expect(page.getByTestId("silhouette-knives").filter({ visible: true })).toHaveCount(1);
+});
+
+test("찾은 칸은 실루엣이 사라지고 사진이 카드를 채운다", async ({ page }) => {
+  const base = { region: "예시", isDemo: false };
+  const entries = [
+    { ...base, id: "EX-S", no: "001", found: true, name: "[예시] 이름", photoUrl: "/examples/example-photo.svg" },
+    { ...base, id: "EX-T", no: "002", found: false, silhouette: "knives" },
+  ];
+  await page.route("**/api/dex", (r) => r.fulfill({ json: { ok: true, entries } }));
+  await page.goto("/");
+  const photo = page.getByTestId("slot-photo");
+  await expect(photo.locator("img")).toBeVisible();
+  await expect(page.getByTestId("silhouette-knives")).toHaveCount(1);
+  const card = await page.getByRole("link", { name: /001번/ }).boundingBox();
+  const box = await photo.boundingBox();
+  expect(Math.round(box!.width)).toBe(Math.round(card!.width));
 });

@@ -57,19 +57,17 @@ export function targetElement(t: MapTarget, onClick: () => void): HTMLElement {
   return button;
 }
 
-/** 입체 하르방의 머리 위 표시. 버튼이 하르방 몸 전체를 덮어서 몸을 눌러도 돼요. */
+/** 입체 하르방을 누르는 자리. 버튼이 하르방 전체를 덮고, 찾은 곳은 머리 위에 내 사진이 떠요. */
 export function overheadElement(t: MapTarget, onClick: () => void) {
   const element = targetElement(t, onClick);
   element.classList.replace("items-center", "items-start");
-  if (!t.found) {
-    const bubble = document.createElement("span");
-    bubble.className =
-      "flex size-7 items-center justify-center rounded-full bg-surface text-label font-extrabold text-basalt shadow-lift";
-    bubble.textContent = "?";
-    element.replaceChildren(bubble);
-  }
-  const gap = t.found ? 52 : 32;
-  return { element, onHeight: (px: number) => (element.style.height = `${Math.round(px) + gap}px`) };
+  element.querySelector(".size-12")?.classList.replace("size-12", "size-10");
+  // 못 찾은 곳의 "?"는 입체 모형에 들어 있어요
+  if (!t.found) element.replaceChildren();
+  return {
+    element,
+    onHeight: (px: number) => (element.style.height = `${Math.round(t.found ? px + 44 : px * 1.53)}px`),
+  };
 }
 
 /** 여러 곳을 묶은 숫자. 모두 찾은 묶음만 주황 테두리예요. */
@@ -92,24 +90,41 @@ export function groupElement(targets: readonly MapTarget[], onClick: () => void)
   return button;
 }
 
-/** 나: 바닥의 둥근 판(보는 방향 화살표)과 그 위에 선 하르방 */
-export function meElements() {
-  const ground = document.createElement("div");
-  ground.className = "pointer-events-none";
-  const disc = document.createElement("div");
-  disc.className = "relative size-16 rounded-full border-2 border-surface bg-basalt/20";
-  const arrow = document.createElement("span");
-  arrow.className = "absolute -top-1 left-1/2 hidden size-4 -translate-x-1/2 -translate-y-1/2 bg-basalt";
-  arrow.style.clipPath = "polygon(50% 0, 100% 100%, 50% 75%, 0 100%)";
-  disc.append(arrow);
-  ground.append(shrinkable(disc));
+/**
+ * 나: 거리에서는 입체 탐험가가 서 있어서 "나" 말풍선을 잠깐만 띄우고,
+ * 멀리서 보면 탐험가가 안 보이니 말풍선이 계속 떠서 자리를 가리켜요.
+ */
+export function meElement() {
+  const element = document.createElement("div");
+  element.setAttribute("role", "img");
+  element.setAttribute("aria-label", "내 위치");
+  element.dataset.testid = "me-marker";
+  element.className = "pointer-events-none z-2 flex h-14 w-12 flex-col items-center drop-shadow-md";
+  const bubble = document.createElement("span");
+  bubble.className = "me-bubble flex flex-col items-center transition-opacity duration-500";
+  const label = document.createElement("span");
+  label.className = "rounded-full border-2 border-surface bg-me-deep px-3 py-0.5 text-label font-extrabold text-surface";
+  label.textContent = "나";
+  const tail = document.createElement("span");
+  tail.className = "-mt-0.5 h-2 w-3 bg-me-deep";
+  tail.style.clipPath = "polygon(0 0, 100% 0, 50% 100%)";
+  bubble.append(label, tail);
+  element.append(bubble);
 
-  const body = document.createElement("div");
-  body.setAttribute("role", "img");
-  body.setAttribute("aria-label", "내 위치");
-  body.dataset.testid = "me-marker";
-  body.className = "pointer-events-none z-2 drop-shadow-md";
-  // 거리에서는 입체 하르방이 대신 서 있어서 납작한 그림을 숨겨요
-  body.append(shrinkable(silhouette("flat-me block h-[52px] w-8 bg-basalt"), "bottom"));
-  return { ground, arrow, body };
+  let greeted = false;
+  const show = (far: boolean) => bubble.classList.toggle("opacity-0", greeted && !far);
+  let isFar = true;
+  window.setTimeout(() => {
+    greeted = true;
+    show(isFar);
+  }, 7000);
+  return {
+    element,
+    /** 탐험가의 키(px). 멀어서 안 보이면 null */
+    onHeight: (px: number | null) => {
+      isFar = px === null;
+      element.style.height = px === null ? "" : `${Math.round(px) + 38}px`;
+      show(isFar);
+    },
+  };
 }

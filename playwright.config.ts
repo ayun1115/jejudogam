@@ -34,6 +34,9 @@ export default defineConfig({
         SUPABASE_SERVICE_ROLE_KEY: "fake-service",
         HINT_SALT: "e2e-only",
         DEMO_MODE_ALLOWED: "true",
+        // 진짜 Gemini 대신 가짜 서버가 대답해요
+        GEMINI_API_KEY: "fake-gemini",
+        GEMINI_API_URL: FAKE,
       },
     },
   ],

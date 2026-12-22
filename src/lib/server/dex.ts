@@ -1,6 +1,7 @@
 // 도감 데이터 만들기 — 서버에서만 사용해요.
 // 못 찾은 돌하르방의 이름·설명·위치가 새어 나가지 않도록, 화면에 보낼 것만 골라 담아요.
 import { baseNameOf, type DexDetail, type DexEntry } from "../dex";
+import { silhouetteOf } from "./silhouette";
 
 export type DolRow = {
   id: string;
@@ -32,6 +33,12 @@ export function dexNo(index: number): string {
   return String(index + 1).padStart(3, "0");
 }
 
+/** 못 찾은 돌하르방: 특징이 있는 경우에만 실루엣 종류를 덧붙여요 */
+function hidden<T extends object>(base: T, d: Pick<DolRow, "name" | "official_name">) {
+  const silhouette = silhouetteOf(d);
+  return { ...base, found: false as const, ...(silhouette && { silhouette }) };
+}
+
 export function toDexEntries(
   rows: ReadonlyArray<Pick<DolRow, "id" | "name" | "official_name" | "region">>,
   mine: readonly CollectionRow[],
@@ -41,7 +48,7 @@ export function toDexEntries(
   return rows.map((d, i) => {
     const base = { id: d.id, no: dexNo(i), region: d.region };
     const c = byId.get(d.id);
-    if (!c) return { ...base, found: false };
+    if (!c) return hidden(base, d);
     return {
       ...base,
       found: true,
@@ -59,7 +66,7 @@ export function toDexDetail(
   photoUrl: string | null,
 ): DexDetail {
   const base = { id: d.id, no, region: d.region };
-  if (!c) return { ...base, found: false };
+  if (!c) return hidden(base, d);
   const sourceLabel = d.source === "report" ? "사용자 제보(승인됨)" : "직접 수집";
   return {
     ...base,

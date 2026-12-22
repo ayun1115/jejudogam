@@ -1,5 +1,5 @@
 // 화면 테스트 전용 "가짜 Supabase". 내 컴퓨터 메모리에서만 돌아서, 진짜 데이터베이스는 건드리지 않아요.
-// 앱이 실제로 쓰는 기능(익명 로그인, 표 읽기·쓰기, 사진 보관)만 흉내 내요.
+// 앱이 실제로 쓰는 기능(익명 로그인, 표 읽기·쓰기, 사진 보관)과 Gemini 대답만 흉내 내요.
 // RLS 같은 실제 보안 규칙까지 시험하지는 못해요.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -9,7 +9,7 @@ const PORT = 54329;
 const ex = (id, region, over = {}) => ({
   id, name: `[예시] 통칭 ${id}`, official_name: null, region, lat: 33.05, lng: 126.4,
   location_desc: "[예시] 바다 위", origin: "[예시] 지어낸 시험용 문장", description: null,
-  features: null, source: "direct", source_detail: null, is_published: true, ...over,
+  features: null, ref_photo_path: `${id}.jpg`, source: "direct", source_detail: null, is_published: true, ...over,
 });
 const db = {
   dolharubang: [
@@ -90,6 +90,18 @@ createServer(async (req, res) => {
         db[table] = rows.filter((r) => !hit.includes(r));
         return send(204);
       }
+    }
+
+    // 기준 사진 흉내 (JPEG 앞부분만)
+    if (p.startsWith("/storage/v1/object/ref-photos/")) return send(200, Buffer.from([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg");
+
+    // 가짜 Gemini: 시험이 사진 끝에 붙인 "AI:대답"대로 대답해요. 없으면 "돌하르방은 맞는데 어느 것인지는 모르겠음"
+    if (p === "/v1beta/interactions") {
+      const photo = Buffer.from(json().input.find((x) => x.type === "image").data, "base64").toString("latin1");
+      const says = photo.match(/AI:(\w+)$/)?.[1] ?? "unsure";
+      if (says === "limit") return send(429, { error: { code: "quota_exceeded", message: "fake" } });
+      const text = JSON.stringify(says === "wall" ? { statue: false, match: "none" } : { statue: true, match: says });
+      return send(200, { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text }] }] });
     }
 
     const bucket = "capture-photos";

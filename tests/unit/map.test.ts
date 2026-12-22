@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { destinationPoint, distanceMeters } from "@/lib/geo";
 import { headingFrom, shortestTurn } from "@/lib/heading";
-import { pinScale } from "@/lib/map-config";
+import { isInJeju, JEJU_AREAS, pinScale } from "@/lib/map-config";
 import { groupTargets, sortTargets, targetDistance, type MapTarget } from "@/lib/map-targets";
-import { buildMesh } from "@/components/map/statues";
+import explorer from "@/components/map/models/explorer.json";
+import harubang from "@/components/map/models/harubang.json";
+import question from "@/components/map/models/question.json";
+import { modelVertices } from "@/components/map/statues";
 import { toMapTargets, type MapRow } from "@/lib/server/map";
 
 // [예시] 바다 위 좌표
@@ -48,6 +51,19 @@ describe("거리와 순서", () => {
   });
 });
 
+describe("제주도만 보이는 지도", () => {
+  const shown = (lng: number, lat: number) => JEJU_AREAS.some(([w, s, e, n]) => lng >= w && lng <= e && lat >= s && lat <= n);
+  it("본섬과 딸린 섬은 보이고, 육지와 가까운 다른 섬은 덮여요", () => {
+    // 대략적인 섬·도시 위치 (돌하르방 위치 아님)
+    expect([shown(126.53, 33.36), shown(126.95, 33.5), shown(126.27, 33.12), shown(126.3, 33.96)]).toEqual([true, true, true, true]);
+    expect([shown(126.55, 34.15), shown(126.92, 33.98), shown(126.98, 37.57)]).toEqual([false, false, false]);
+  });
+  it("제주 밖의 위치를 알아봐요", () => {
+    expect(isInJeju({ lat: 33.5, lng: 126.5 })).toBe(true);
+    expect(isInJeju({ lat: 37.57, lng: 126.98 })).toBe(false);
+  });
+});
+
 describe("표시 크기", () => {
   it("축소하면 작아지고, 너무 작거나 커지지는 않아요", () => {
     expect(pinScale(5)).toBe(pinScale(8.3));
@@ -82,15 +98,18 @@ describe("가까운 표시 묶기", () => {
   });
 });
 
-describe("입체 하르방", () => {
-  it("모양에 빠진 점이 없고, 발은 땅에 닿고 키는 1이에요", () => {
-    const { vertices, indices } = buildMesh();
-    expect(vertices.every(Number.isFinite)).toBe(true);
-    expect(Math.max(...indices)).toBeLessThan(vertices.length / 7);
-    const heights = Array.from(vertices).filter((_, i) => i % 7 === 2);
-    expect(Math.min(...heights)).toBeCloseTo(0, 1);
-    expect(Math.max(...heights)).toBeCloseTo(1, 1);
-  });
+describe("블렌더 모형", () => {
+  it.each([["탐험가", explorer, 0, 1], ["돌하르방", harubang, 0, 1], ["물음표", question, 1.04, 1.53]] as const)(
+    "%s: 빠진 점이 없고 키가 맞고, 휴대폰에서 가벼워요",
+    (_name, model, bottom, top) => {
+      const v = modelVertices(model);
+      expect(v.every(Number.isFinite)).toBe(true);
+      const heights = v.filter((_, i) => i % 10 === 2);
+      expect(Math.min(...heights)).toBeCloseTo(bottom, 1);
+      expect(Math.max(...heights)).toBeCloseTo(top, 1);
+      expect(v.length / 30).toBeLessThan(2000);
+    },
+  );
 });
 
 describe("보는 방향", () => {

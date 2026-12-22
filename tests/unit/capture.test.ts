@@ -41,6 +41,15 @@ describe("촬영 토큰", () => {
   });
 });
 
+describe("GPS로 찾을 때의 토큰", () => {
+  it("위치 확인을 통과한 후보만 토큰에 담겨요", () => {
+    const { token } = issueCaptureToken("u1", "", SECRET, NOW, { near: ["EX-A", "EX-B"], photo: "p", check: "off" });
+    expect(readCaptureToken(token, "u1", SECRET, NOW)).toMatchObject({ ok: true, payload: { did: "", passed: { near: ["EX-A", "EX-B"], photo: "p" } } });
+    const plain = readCaptureToken(issueCaptureToken("u1", "", SECRET, NOW).token, "u1", SECRET, NOW);
+    expect(plain.ok && plain.payload.passed).toBeUndefined();
+  });
+});
+
 describe("촬영 위치 판정", () => {
   const fix = (m: number, accuracyM = 10, ageS = 2) => ({ ...at(m), accuracyM, timestampMs: NOW - ageS * 1000 });
 

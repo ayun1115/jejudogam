@@ -1,13 +1,16 @@
 // 도감에서 서버와 화면이 주고받는 데이터 모양
 
+/** 특징이 보이는 전용 실루엣. 그림은 public/silhouettes/ 에 같은 이름으로 있어요. */
+export type SilhouetteKind = "knives";
+
 /** 도감 한 칸. 못 찾은 칸에는 이름·사진이 아예 없어요. */
 export type DexEntry =
-  | { id: string; no: string; region: string; found: false }
+  | { id: string; no: string; region: string; found: false; silhouette?: SilhouetteKind }
   | { id: string; no: string; region: string; found: true; name: string; photoUrl: string | null; isDemo: boolean };
 
-/** 상세 카드. 못 찾은 돌하르방은 번호와 지역만 알려줘요. */
+/** 상세 카드. 못 찾은 돌하르방은 번호와 지역(특징이 있으면 실루엣)만 알려줘요. */
 export type DexDetail =
-  | { id: string; no: string; region: string; found: false }
+  | { id: string; no: string; region: string; found: false; silhouette?: SilhouetteKind }
   | {
       id: string;
       no: string;

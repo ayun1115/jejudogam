@@ -15,6 +15,9 @@ const TABS = [
 /** 도감 탭에 속한 화면들 */
 const DEX_PATHS = ["/card", "/stories"];
 
+/** 지도 탭에 속한 화면 */
+const MAP_PATHS = ["/map", "/capture"];
+
 /** 아래쪽 탭 바 */
 export function BottomNav() {
   const pathname = usePathname();
@@ -25,7 +28,8 @@ export function BottomNav() {
     >
       <ul className="grid grid-cols-4 px-2 py-1.5">
         {TABS.map(({ href, label, Icon }) => {
-          const active = href === "/" ? pathname === "/" || DEX_PATHS.some((p) => pathname.startsWith(p)) : pathname.startsWith(href);
+          const paths = href === "/" ? DEX_PATHS : href === "/map" ? MAP_PATHS : [href];
+          const active = pathname === href || paths.some((p) => pathname.startsWith(p));
           return (
             <li key={href}>
               <Link

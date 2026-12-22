@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Camera } from "lucide-react";
+import { Camera, Map as MapIcon } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
 import { StateView } from "@/components/StateView";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Chip";
-import { HarubangSilhouette } from "@/components/ui/Harubang";
+import { MysteryHarubang } from "@/components/ui/Harubang";
 import { PhotoImage } from "@/components/ui/PhotoImage";
 import type { DexDetail } from "@/lib/dex";
 import { AliasEditor } from "./AliasEditor";
@@ -71,21 +71,14 @@ export function DexCard({ id }: { id: string }) {
         <div className="space-y-4">
           <Card className="flex flex-col items-center gap-4 py-8 text-center">
             <p className="text-label font-bold text-text-soft">No. {d.no}</p>
-            <HarubangSilhouette className="w-36 bg-line">
-              <span
-                aria-hidden
-                className="absolute inset-x-0 top-[27%] text-center text-[6rem] font-extrabold leading-none text-surface"
-              >
-                ?
-              </span>
-            </HarubangSilhouette>
+            <MysteryHarubang kind={d.silhouette} className="w-36" />
             <h1 className="text-title font-extrabold text-text-soft">???</h1>
             <Badge>{d.region}</Badge>
-            <p className="text-label text-text">직접 찾아가 사진을 찍으면 이름과 이야기가 열려요.</p>
+            <p className="text-label text-text">지도에서 찾아가 카메라로 찍으면 이름과 이야기가 열려요.</p>
           </Card>
-          <Link href={captureHref} className={buttonClass("primary", "lg", true)}>
-            <Camera aria-hidden size={20} strokeWidth={2.4} />
-            찍어서 채우기
+          <Link href="/map" className={buttonClass("primary", "lg", true)}>
+            <MapIcon aria-hidden size={20} strokeWidth={2.4} />
+            지도에서 찾기
           </Link>
         </div>
       </>

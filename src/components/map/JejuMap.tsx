@@ -13,6 +13,8 @@ import {
   JEJU_CENTER,
   JEJU_PITCH,
   JEJU_ZOOM,
+  MAP_BOUNDS,
+  MAP_MIN_ZOOM,
   MAP_STYLE_URL,
   MAP_TIMEOUT_MS,
   MAX_PITCH,
@@ -24,7 +26,7 @@ import {
 } from "@/lib/map-config";
 import { groupTargets, type MapTarget } from "@/lib/map-targets";
 import { colors } from "@/lib/tokens";
-import { groupElement, meElements, overheadElement, targetElement } from "./markers";
+import { groupElement, meElement, overheadElement, targetElement } from "./markers";
 import { toDogamStyle } from "./mapStyle";
 import { statueLayer, type Statue } from "./statues";
 
@@ -69,7 +71,7 @@ type Live = {
   drawn: string;
   statues: Statue[];
   /** 화면에 보이는 나. 실제 위치로 부드럽게 걸어가요. */
-  me: { ground: Marker; arrow: HTMLElement; body: Marker; at: LatLng; facing: number | null } | null;
+  me: { marker: Marker; onHeight: (px: number | null) => void; at: LatLng; facing: number | null } | null;
   /** 처음 날아가는 중이거나 손으로 확대하는 중이면 따라가기를 잠깐 쉬어요 */
   busy: boolean;
   frame: number;
@@ -127,10 +129,7 @@ export function JejuMap({
         if (Math.abs(turn) >= 0.5) settled = false;
         me.facing = (me.facing ?? heading) + turn * k;
       }
-      me.ground.setLngLat(toLngLat(me.at));
-      me.body.setLngLat(toLngLat(me.at));
-      me.arrow.classList.toggle("hidden", me.facing === null);
-      if (me.facing !== null) me.ground.setRotation(me.facing);
+      me.marker.setLngLat(toLngLat(me.at));
 
       if (on && !live.busy) {
         const c = live.map.getCenter();
@@ -193,21 +192,17 @@ export function JejuMap({
     const pos = latest.current.me;
     if (!live) return;
     if (!pos) {
-      live.me?.ground.remove();
-      live.me?.body.remove();
+      live.me?.marker.remove();
       live.me = null;
       return;
     }
     if (!live.me) {
-      const el = meElements();
+      const { element, onHeight } = meElement();
       live.me = {
         at: pos,
         facing: headingRef.current,
-        arrow: el.arrow,
-        ground: new live.lib.Marker({ element: el.ground, pitchAlignment: "map", rotationAlignment: "map" })
-          .setLngLat(toLngLat(pos))
-          .addTo(live.map),
-        body: new live.lib.Marker({ element: el.body, anchor: "bottom" }).setLngLat(toLngLat(pos)).addTo(live.map),
+        onHeight,
+        marker: new live.lib.Marker({ element, anchor: "bottom" }).setLngLat(toLngLat(pos)).addTo(live.map),
       };
     }
     chase();
@@ -263,6 +258,8 @@ export function JejuMap({
           pitch: FOLLOW_PITCH,
           bearing: -20,
           maxPitch: MAX_PITCH,
+          minZoom: MAP_MIN_ZOOM,
+          maxBounds: [MAP_BOUNDS.west, MAP_BOUNDS.south, MAP_BOUNDS.east, MAP_BOUNDS.north],
           // 화면이 촘촘한 휴대폰은 이미 매끈해서, 일반 모니터에서만 테두리를 다듬어요
           canvasContextAttributes: { antialias: window.devicePixelRatio < 2 },
           attributionControl: { compact: true },
@@ -276,7 +273,7 @@ export function JejuMap({
           const scale = pinScale(map.getZoom());
           const box = map.getContainer();
           box.style.setProperty("--pin-scale", scale.toFixed(3));
-          box.classList.toggle("[&_.flat-me]:opacity-0", map.getZoom() >= STATUE_MIN_ZOOM);
+          if (map.getZoom() < STATUE_MIN_ZOOM) live.me?.onHeight(null);
           box.classList.toggle("[&_.pin-label]:invisible", scale < PIN_LABEL_MIN_SCALE);
         };
         resizePins();
@@ -316,7 +313,7 @@ export function JejuMap({
               lib,
               () => {
                 if (map.getZoom() < STATUE_MIN_ZOOM) return [];
-                const me: Statue[] = live.me ? [{ position: live.me.at, facing: live.me.facing, look: "me" }] : [];
+                const me: Statue[] = live.me ? [{ position: live.me.at, facing: live.me.facing, look: "me", onHeight: live.me.onHeight }] : [];
                 return [...live.statues, ...me];
               },
               // 확대 정도가 바뀌어도 화면에서 비슷한 키로 보이게 미터로 바꿔요
@@ -377,8 +374,8 @@ export function JejuMap({
           center: toLngLat(t.center),
           zoom: 16.3,
           pitch: 60,
-          // 아래쪽 정보 카드에 가리지 않게
-          padding: { top: 60, bottom: 130, left: 0, right: 0 },
+          // 아래쪽 카메라 버튼과 정보 카드에 가리지 않게
+          padding: { top: 60, bottom: live.map.getContainer().clientHeight * 0.4, left: 0, right: 0 },
           duration: 1500,
         });
       },

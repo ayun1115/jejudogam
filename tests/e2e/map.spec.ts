@@ -37,8 +37,9 @@ test("동의 없이도 지도와 목록을 보고, 정확한 위치와 이름은
 
   await page.getByRole("link", { name: /No\. 003/ }).click();
   await expect(page.getByTestId("map-selected")).toContainText("No. 003");
-  await page.getByTestId("map-selected").getByRole("link", { name: "찍어서 채우기" }).click();
-  await expect(page).toHaveURL(/capture\?id=EX-003/);
+  // 카메라는 돌하르방을 고르지 않아도 되는 버튼 하나뿐이고, 정보 카드에 가리지 않아요
+  await page.getByRole("link", { name: "돌하르방 찍기" }).click();
+  await expect(page).toHaveURL(/\/capture$/);
 });
 
 test("위치를 켜면 나를 따라가고 가까운 순서로 바뀐다", async ({ page, context }) => {
@@ -142,4 +143,16 @@ test("지도가 느리면 기다리는 동안 이야기가 나온다", async ({ 
   await page.route(STYLE, () => {});
   await page.goto("/map");
   await expect(page.getByTestId("loading-story")).toBeVisible();
+});
+
+test("제주도 밖에 있으면 지도는 제주에 머물고 이유를 알려준다", async ({ page, context }) => {
+  await blankMap(page);
+  await context.grantPermissions(["geolocation"]);
+  // 서울시청 근처 (제주 밖이면 어디든 같아요)
+  await context.setGeolocation({ latitude: 37.566, longitude: 126.978, accuracy: 20 });
+  await page.addInitScript(() => localStorage.setItem("jejudogam.locationConsent", "yes"));
+  await page.goto("/map");
+  await expect(page.getByText("지금은 제주도 밖에 있어요")).toBeVisible();
+  await expect(page.getByTestId("me-marker")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /아직 못 찾은 곳/ })).toHaveCount(3);
 });

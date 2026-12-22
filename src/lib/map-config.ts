@@ -13,13 +13,29 @@ export const JEJU_CENTER: LatLng = { lat: 33.38, lng: 126.55 };
 export const JEJU_ZOOM = 8.15;
 export const JEJU_PITCH = 40;
 
+/** 지도를 움직일 수 있는 범위. 이보다 멀리는 갈 수도, 축소할 수도 없어요. */
+export const MAP_BOUNDS = { west: 125.6, south: 32.7, east: 127.5, north: 34.15 };
+export const MAP_MIN_ZOOM = 7.8;
+
+/** 지도에 보여줄 곳. 나머지(육지와 다른 섬)는 바다색으로 덮어요. [서, 남, 동, 북] */
+export const JEJU_AREAS: [number, number, number, number][] = [
+  [126.05, 32.95, 127.05, 33.65], // 제주 본섬, 우도, 비양도, 가파도, 마라도
+  [126.2, 33.9, 126.45, 34.03], // 추자도
+];
+
+/** 제주 지도 안에 있는 위치인지 */
+export function isInJeju(p: LatLng): boolean {
+  const b = MAP_BOUNDS;
+  return p.lng >= b.west && p.lng <= b.east && p.lat >= b.south && p.lat <= b.north;
+}
+
 /** 거리에서 볼 때: 확대 정도와 기울기(도). 기울기가 클수록 하늘이 많이 보여요. */
 export const FOLLOW_ZOOM = 17;
 export const FOLLOW_PITCH = 67;
 export const MAX_PITCH = 75;
 
 /** 거리에서 입체 하르방의 키(px)와, 입체로 보이기 시작하는 확대 정도 */
-export const STATUE_PX = 84;
+export const STATUE_PX = 58;
 export const STATUE_MIN_ZOOM = 14;
 
 /** 지도를 축소하면 표시도 작아져요: 제주 전체가 보일 때 0.36배, 동네가 보일 때 원래 크기 */

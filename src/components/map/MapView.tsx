@@ -16,7 +16,7 @@ import { cx } from "@/lib/cx";
 import { useDemoMode } from "@/lib/demo";
 import { destinationPoint, formatDistance, type LatLng } from "@/lib/geo";
 import { useLocationPermission } from "@/lib/location";
-import { JEJU_CENTER, ROUGH_ACCURACY_M } from "@/lib/map-config";
+import { isInJeju, JEJU_CENTER, ROUGH_ACCURACY_M } from "@/lib/map-config";
 import { sortTargets, type MapTarget } from "@/lib/map-targets";
 import { useHeading } from "@/lib/useHeading";
 import { useWatchPosition } from "@/lib/useWatchPosition";
@@ -31,6 +31,26 @@ function distanceText(t: MapTarget, m: number | null) {
   if (m === null) return null;
   if (!t.found && m === 0) return "? 구역 안이에요";
   return formatDistance(m);
+}
+
+/** 지도에서 바로 찍기. 엄지가 닿는 아래 가운데에 크게 둬요. */
+function CameraButton({ near }: { near: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-14 z-10 flex flex-col items-center gap-2">
+      {near && (
+        <p className="animate-fade-in rounded-full bg-surface px-4 py-2 text-label font-extrabold text-basalt shadow-lift">
+          근처에 있어요! 보이면 찍어주세요
+        </p>
+      )}
+      <Link
+        href="/capture"
+        aria-label="돌하르방 찍기"
+        className="tap pointer-events-auto flex size-18 items-center justify-center rounded-full bg-basalt text-ivory shadow-lift ring-4 ring-surface transition-transform active:scale-95"
+      >
+        <Camera aria-hidden size={32} strokeWidth={2.2} />
+      </Link>
+    </div>
+  );
 }
 
 function Thumb({ target }: { target: MapTarget }) {
@@ -57,6 +77,10 @@ export function MapView() {
     return first ? destinationPoint(first.center, Math.PI, 200) : JEJU_CENTER;
   }, [demo, fix, targets]);
 
+  // 제주도 밖에 있으면 지도에는 나를 그리지 않아요 (지도는 제주만 보여줘요)
+  const away = me !== null && !isInJeju(me);
+  const meOnMap = away ? null : me;
+
   const mapRef = useRef<JejuMapHandle>(null);
   const headingChanged = useCallback(() => mapRef.current?.headingChanged(), []);
   const heading = useHeading(headingChanged);
@@ -67,6 +91,9 @@ export function MapView() {
 
   const list = useMemo(() => sortTargets(targets, me), [targets, me]);
   const selected = list.find((x) => x.target.id === selectedId) ?? null;
+
+  // 못 찾은 "?" 구역 안에 들어와 있는지
+  const inZone = me !== null && list.some((x) => !x.target.found && x.distanceM === 0);
 
   function select(t: MapTarget) {
     setSelectedId(t.id);
@@ -86,15 +113,21 @@ export function MapView() {
   return (
     <div className="space-y-5">
       {mapState === "failed" ? (
-        <Notice tone="error" title="지도를 불러오지 못했어요">
-          아래 목록에서 가까운 곳과 거리는 볼 수 있어요. 인터넷 연결을 확인하고 다시 들어와 주세요.
-        </Notice>
+        <>
+          <Notice tone="error" title="지도를 불러오지 못했어요">
+            아래 목록에서 가까운 곳과 거리는 볼 수 있어요. 인터넷 연결을 확인하고 다시 들어와 주세요.
+          </Notice>
+          <Link href="/capture" className={buttonClass("primary", "lg", true)}>
+            <Camera aria-hidden size={20} strokeWidth={2.4} />
+            돌하르방 찍기
+          </Link>
+        </>
       ) : (
         <div className="relative h-[66dvh] min-h-80 overflow-hidden rounded-card bg-muted shadow-soft">
           <JejuMap
             ref={mapRef}
             targets={targets}
-            me={me}
+            me={meOnMap}
             follow={follow}
             headingRef={heading.headingRef}
             onSelect={(id) => {
@@ -124,16 +157,16 @@ export function MapView() {
               <button
                 type="button"
                 onClick={locate}
-                aria-pressed={follow && me !== null}
+                aria-pressed={follow && meOnMap !== null}
                 aria-label="내 위치 따라가기"
                 className={cx(
                   "tap flex size-12 items-center justify-center rounded-full shadow-lift",
-                  follow && me ? "bg-basalt text-ivory" : "bg-surface text-basalt",
+                  follow && meOnMap ? "bg-basalt text-ivory" : "bg-surface text-basalt",
                 )}
               >
                 <LocateFixed aria-hidden size={22} strokeWidth={2.4} />
               </button>
-              {me && heading.state !== "unsupported" && (
+              {meOnMap && heading.state !== "unsupported" && (
                 <button
                   type="button"
                   onClick={() => (heading.state === "on" ? heading.turnOff() : (setFollow(true), void heading.turnOn()))}
@@ -162,10 +195,12 @@ export function MapView() {
             </div>
           )}
 
+          {mapState === "ready" && <CameraButton near={inZone && !selected} />}
+
           {selected && mapState === "ready" && (
             <div
               data-testid="map-selected"
-              className="absolute inset-x-3 bottom-9 z-10 animate-fade-in space-y-3 rounded-card bg-surface p-4 shadow-lift"
+              className="absolute inset-x-3 bottom-36 z-10 animate-fade-in space-y-3 rounded-card bg-surface p-4 shadow-lift"
             >
               <div className="flex items-center gap-3">
                 <Thumb target={selected.target} />
@@ -186,20 +221,12 @@ export function MapView() {
                   <X aria-hidden size={20} strokeWidth={2.4} />
                 </button>
               </div>
-              {selected.target.found ? (
+              {selected.target.found && (
                 <Link
                   href={`/card?id=${encodeURIComponent(selected.target.id)}`}
                   className={buttonClass("secondary", "md", true)}
                 >
                   카드 보기
-                </Link>
-              ) : (
-                <Link
-                  href={`/capture?id=${encodeURIComponent(selected.target.id)}`}
-                  className={buttonClass("primary", "md", true)}
-                >
-                  <Camera aria-hidden size={18} strokeWidth={2.4} />
-                  찍어서 채우기
                 </Link>
               )}
             </div>
@@ -220,6 +247,9 @@ export function MapView() {
         <Notice tone="error" title="위치를 받지 못했어요">
           하늘이 보이는 곳에서 잠시 기다려주세요. 지도와 목록은 그대로 볼 수 있어요.
         </Notice>
+      )}
+      {away && (
+        <Notice title="지금은 제주도 밖에 있어요">지도는 제주도만 보여줘요. 제주에 도착하면 내 위치가 지도에 나타나요.</Notice>
       )}
       {!demo && fix && fix.accuracyM > ROUGH_ACCURACY_M && (
         <Notice title={`대략적인 위치예요 (오차 약 ${formatDistance(fix.accuracyM)})`}>

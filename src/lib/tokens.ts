@@ -12,6 +12,8 @@ export const colors = {
   persimmonDeep: "#A94C27",
   persimmonSoft: "#F8E3D6",
   error: "#A33B30",
+  me: "#2F7DB8",
+  meDeep: "#1F5784",
 } as const;
 
 export const brand = {

@@ -1,9 +1,20 @@
 // 무료 지도 스타일을 제주도감 색과 한글 이름으로 바꿔요.
 import type { StyleSpecification } from "maplibre-gl";
+import { JEJU_AREAS } from "@/lib/map-config";
 import { colors } from "@/lib/tokens";
 
 /** 한글 이름을 먼저 쓰고, 없으면 원래 이름 */
 const KOREAN_NAME = ["coalesce", ["get", "name:ko"], ["get", "name:nonlatin"], ["get", "name"]];
+
+/** 제주만 남기고 온 세상을 덮는 모양 (제주 자리에 구멍이 뚫린 큰 네모) */
+export function outsideJeju() {
+  const ring = ([w, s, e, n]: readonly [number, number, number, number]) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
+  return {
+    type: "Feature" as const,
+    properties: {},
+    geometry: { type: "Polygon" as const, coordinates: [ring([-180, -85, 180, 85]), ...JEJU_AREAS.map(ring)] },
+  };
+}
 
 /** 하르방과 길이 잘 보이게 건물을 실제보다 낮게 그려요 */
 const BUILDING_SCALE = 0.55;
@@ -49,6 +60,10 @@ export function toDogamStyle(style: StyleSpecification): StyleSpecification {
     },
   } as (typeof layers)[number]);
 
+  // 이름표까지 가리도록 맨 위에 덮어요
+  layers.push({ id: "outside-jeju", type: "fill", source: "outside-jeju", paint: { "fill-color": colors.line } } as unknown as (typeof layers)[number]);
+  const sources = { ...style.sources, "outside-jeju": { type: "geojson" as const, data: outsideJeju() } };
+
   // 멀리 갈수록 옅어지는 땅과 하늘
   const sky = {
     "sky-color": colors.line,
@@ -59,5 +74,5 @@ export function toDogamStyle(style: StyleSpecification): StyleSpecification {
     "fog-ground-blend": 0.75,
   };
 
-  return { ...style, sky, layers: layers as unknown as StyleSpecification["layers"] };
+  return { ...style, sources, sky, layers: layers as unknown as StyleSpecification["layers"] };
 }

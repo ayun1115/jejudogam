@@ -33,6 +33,19 @@ describe("이름 고르기", () => {
   });
 });
 
+describe("전용 실루엣", () => {
+  it.each(["슉슈슉돌하르방", "[예시] 슉 슈슉 돌하르방", "난타하는 돌하르방"])("%s → 칼 든 실루엣, 이름은 새지 않아요", (name) => {
+    const [entry] = toDexEntries([dol("A", { name })], [], new Map());
+    expect(entry).toEqual({ id: "A", no: "001", region: "예시", found: false, silhouette: "knives" });
+    expect(toDexDetail(dol("A", { name }), "001", null, null)).toEqual(entry);
+  });
+  it("찾은 뒤에는 실루엣이 사라져요", () => {
+    const d = dol("A", { name: "슉슈슉돌하르방" });
+    expect(toDexEntries([d], [mine("A")], new Map())[0]).not.toHaveProperty("silhouette");
+    expect(toDexDetail(d, "001", mine("A"), null)).not.toHaveProperty("silhouette");
+  });
+});
+
 describe("도감 목록", () => {
   it("못 찾은 칸에는 이름이 새지 않아요", () => {
     const out = toDexEntries([dol("A"), dol("B")], [mine("B")], new Map([["u/B.jpg", "https://x/B"]]));

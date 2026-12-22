@@ -21,7 +21,7 @@ const SWATCHES: Array<{ name: string; cls: string; hex: string; use: string; con
   { name: "ivory", cls: "bg-ivory", hex: colors.ivory, use: "바탕 (로고 배경색)" },
   { name: "surface", cls: "bg-surface", hex: colors.surface, use: "카드" },
   { name: "muted", cls: "bg-muted", hex: colors.muted, use: "연한 칸·눌린 상태" },
-  { name: "line", cls: "bg-line", hex: colors.line, use: "옅은 선·빈 실루엣" },
+  { name: "line", cls: "bg-line", hex: colors.line, use: "옅은 선·빈 화면 그림" },
   { name: "text-soft", cls: "bg-text-soft", hex: colors.textSoft, use: "연한 글자", contrast: "아이보리 위 4.93", dark: true },
   { name: "text", cls: "bg-text", hex: colors.text, use: "본문 글자", contrast: "아이보리 위 7.96", dark: true },
   { name: "basalt", cls: "bg-basalt", hex: colors.basalt, use: "제목·주요 버튼·아이콘 (로고 색)", contrast: "아이보리 위 11.88", dark: true },
@@ -29,6 +29,8 @@ const SWATCHES: Array<{ name: string; cls: string; hex: string; use: string; con
   { name: "persimmon-deep", cls: "bg-persimmon-deep", hex: colors.persimmonDeep, use: "주황 작은 글씨", contrast: "아이보리 5.05 · 주황칩 4.52", dark: true },
   { name: "persimmon-soft", cls: "bg-persimmon-soft", hex: colors.persimmonSoft, use: "주황 칩·알림 바탕" },
   { name: "error", cls: "bg-error", hex: colors.error, use: "오류 (아이콘+글자 함께)", contrast: "아이보리 위 5.87", dark: true },
+  { name: "me", cls: "bg-me", hex: colors.me, use: "지도의 내 위치에만", contrast: "도형 전용 3.99", dark: true },
+  { name: "me-deep", cls: "bg-me-deep", hex: colors.meDeep, use: "내 위치 말풍선·배낭", contrast: "아이보리 위 6.88", dark: true },
 ];
 
 const TYPE = [
@@ -167,9 +169,10 @@ export default function StyleguidePage() {
         </div>
       </Section>
 
-      <Section title="도감 칸" note="못 찾은 칸은 연한 실루엣 + ???, 채운 칸은 내 사진(여기선 예시 그림) + 이름. 로고의 돌하르방 모양을 그대로 따왔어요.">
+      <Section title="도감 칸" note="못 찾은 칸은 진한 실루엣 + ???, 채운 칸은 카드를 채우는 내 사진(여기선 예시 그림) + 이름. 기본 실루엣은 로고의 돌하르방 모양을 그대로 따왔어요.">
         <div className="grid grid-cols-3 gap-3">
           <DexSlot no="001" />
+          <DexSlot no="001" silhouette="knives" />
           <DexSlot no="002" name="예시 하르방" photoSrc="/examples/example-photo.svg" />
           <StyleguidePlayground part="slot" />
         </div>

@@ -20,6 +20,8 @@
   --color-persimmon-deep: #a94c27; /* 주황 작은 글씨 (대비 4.5 맞춰 #B8532A → 조정) */
   --color-persimmon-soft: #f8e3d6; /* 주황 칩·알림 바탕 */
   --color-error: #a33b30; /* 오류: 항상 아이콘과 글자를 함께 */
+  --color-me: #2f7db8; /* 파랑: 지도에서 "내 위치"에만 */
+  --color-me-deep: #1f5784; /* 내 위치의 진한 파랑 (배낭) */
 
   /* ---------- 글꼴 ---------- */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo",

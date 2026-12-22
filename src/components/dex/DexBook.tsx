@@ -80,7 +80,7 @@ function DexSlots() {
               <DexSlot
                 no={e.no}
                 href={`/card?id=${encodeURIComponent(e.id)}`}
-                {...(e.found ? { name: e.name, photoSrc: e.photoUrl } : {})}
+                {...(e.found ? { name: e.name, photoSrc: e.photoUrl } : { silhouette: e.silhouette })}
               />
             </li>
           ))}

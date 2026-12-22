@@ -1,12 +1,12 @@
 // 위치 인증 — 서버에서만 사용해요.
-// 1) 카메라를 열 때 서버가 "1회용 촬영 토큰"을 발급해요(누가, 어떤 돌하르방, 언제까지).
+// 1) 카메라를 열 때 서버가 "1회용 촬영 토큰"을 발급해요(누가, 언제까지, 정해졌다면 어떤 돌하르방).
 // 2) 사진을 올릴 때 토큰 + 촬영 순간 GPS를 함께 보내면, 서버가 아래를 모두 확인해요.
 //    - 토큰이 진짜인지(서명), 내 것인지, 시간이 지나지 않았는지, 이미 쓰지 않았는지
 //    - GPS 정확도가 너무 나쁘지 않은지, GPS 기록이 너무 오래되지 않았는지
-//    - 돌하르방과의 거리가 기준 이내인지
+//    - 돌하르방과의 거리가 기준 이내인지 (지도에서 찍으면 GPS로 어떤 돌하르방인지부터 찾아요)
 // 사용자 좌표는 판정에만 쓰고 어디에도 저장하지 않아요.
 
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   CAPTURE_GPS_MAX_AGE_S,
   CAPTURE_MAX_ACCURACY_M,
@@ -15,10 +15,22 @@ import {
 } from "../constants";
 import { distanceMeters, isValidLatLng, type LatLng } from "../geo";
 
+/** 위치와 사진 확인을 이미 통과한 촬영. 남은 일은 후보 중 하나를 고르는 것뿐이에요 */
+export type PassedCapture = {
+  near: string[]; // 고를 수 있는 후보들
+  photo: string; // 확인한 사진의 지문 (고르는 사이에 다른 사진으로 바꾸지 못하게)
+  check: PhotoCheckResult;
+};
+/** AI 사진 확인 결과: 맞음 / AI가 대답하지 않아 건너뜀 / 꺼져 있음 */
+export type PhotoCheckResult = "ok" | "skipped" | "off";
+
+export const photoFingerprint = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
+
 export type CaptureTokenPayload = {
   jti: string; // 토큰 번호 (한 번 쓰면 다시 못 씀)
   uid: string; // 사용자
-  did: string; // 돌하르방 id
+  did: string; // 돌하르방 id. 빈 글자면 "GPS로 찾기"
+  passed?: PassedCapture;
   exp: number; // 만료 시각 (초)
 };
 
@@ -31,12 +43,14 @@ export function issueCaptureToken(
   did: string,
   secret: string,
   nowMs: number = Date.now(),
+  passed?: PassedCapture,
 ): { token: string; payload: CaptureTokenPayload } {
   if (!secret) throw new Error("토큰 비밀 값이 비어 있어요.");
   const payload: CaptureTokenPayload = {
     jti: randomUUID(),
     uid,
     did,
+    passed,
     exp: Math.floor(nowMs / 1000) + CAPTURE_TOKEN_TTL_S,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -76,20 +90,14 @@ export type CaptureFix = LatLng & {
   timestampMs: number; // 휴대폰이 위치를 잰 시각
 };
 
+export type FixCheck = { ok: true } | { ok: false; reason: "gps_invalid" | "gps_inaccurate" | "gps_stale" };
+
 export type LocationCheck =
   | { ok: true; distanceM: number }
-  | {
-      ok: false;
-      reason: "gps_invalid" | "gps_inaccurate" | "gps_stale" | "too_far";
-      distanceM?: number;
-    };
+  | { ok: false; reason: "gps_invalid" | "gps_inaccurate" | "gps_stale" | "too_far"; distanceM?: number };
 
-/** 촬영 순간 GPS가 돌하르방 기준 안에 있는지 판정해요 */
-export function checkCaptureLocation(
-  fix: CaptureFix,
-  target: LatLng,
-  nowMs: number = Date.now(),
-): LocationCheck {
+/** 촬영 순간 GPS를 믿을 만한지 (정확도, 잰 시각) */
+export function checkCaptureFix(fix: CaptureFix, nowMs: number = Date.now()): FixCheck {
   if (!isValidLatLng(fix) || !Number.isFinite(fix.accuracyM) || !Number.isFinite(fix.timestampMs)) {
     return { ok: false, reason: "gps_invalid" };
   }
@@ -101,6 +109,17 @@ export function checkCaptureLocation(
   if (ageS > CAPTURE_GPS_MAX_AGE_S || ageS < -CAPTURE_GPS_MAX_AGE_S) {
     return { ok: false, reason: "gps_stale" };
   }
+  return { ok: true };
+}
+
+/** 촬영 순간 GPS가 돌하르방 기준 안에 있는지 판정해요 */
+export function checkCaptureLocation(
+  fix: CaptureFix,
+  target: LatLng,
+  nowMs: number = Date.now(),
+): LocationCheck {
+  const quality = checkCaptureFix(fix, nowMs);
+  if (!quality.ok) return quality;
   const distanceM = distanceMeters(fix, target);
   if (distanceM > CAPTURE_RADIUS_M) return { ok: false, reason: "too_far", distanceM: Math.round(distanceM) };
   return { ok: true, distanceM: Math.round(distanceM) };
@@ -135,4 +154,8 @@ export const CAPTURE_REASON_TEXT: Record<string, string> = {
   gps_inaccurate: "위치가 정확하지 않아요. 하늘이 보이는 곳에서 잠시 기다린 뒤 찍어주세요.",
   gps_stale: "위치 정보가 오래됐어요. 다시 찍어주세요.",
   too_far: "아직 멀어요, 더 가까이 가보세요.",
+  none_near: `여기서 ${CAPTURE_RADIUS_M}m 안에는 도감에 있는 돌하르방이 없어요. 지도에서 ? 구역을 확인해주세요.`,
+  not_statue: "사진에서 돌하르방을 찾지 못했어요. 돌하르방이 화면에 크게 나오게 다시 찍어주세요.",
+  different_statue: "이곳의 돌하르방과 달라 보여요. 얼굴이 잘 보이게 정면에서 다시 찍어주세요.",
+  choose_invalid: "고른 돌하르방을 확인하지 못했어요. 다시 찍어주세요.",
 };
