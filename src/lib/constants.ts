@@ -42,3 +42,6 @@ export const CAPTURE_GPS_MAX_AGE_S = 30;
 /** 별명 글자 수 (내 도감에서만 보이는 이름) */
 export const ALIAS_MIN = 1;
 export const ALIAS_MAX = 20;
+
+/** 내 사진을 볼 수 있는 임시 주소의 유효 시간 (초) */
+export const PHOTO_URL_TTL_S = 3600;

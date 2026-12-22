@@ -1,35 +1,33 @@
+import Link from "next/link";
 import { cx } from "@/lib/cx";
 import { HarubangPhoto, HarubangSilhouette } from "./Harubang";
-import { Stamp } from "./Stamp";
 
 export type DexSlotProps = {
   no: string;
-  /** 채운 칸이면 이름과 사진 */
+  /** 이름이 있으면 채운 칸이에요 */
   name?: string;
-  photoSrc?: string;
-  /** 방금 채웠으면 도장 효과 */
+  /** 내 사진 주소 (불러오지 못했으면 null) */
+  photoSrc?: string | null;
+  /** 방금 채웠으면 톡 나타나는 효과 */
   justFilled?: boolean;
-  onClick?: () => void;
+  /** 누르면 갈 곳 (없으면 누를 수 없는 견본) */
+  href?: string;
 };
 
-/** 도감 한 칸: 못 채우면 연한 실루엣 + 물음표, 채우면 내 사진 */
-export function DexSlot({ no, name, photoSrc, justFilled, onClick }: DexSlotProps) {
-  const filled = Boolean(name && photoSrc);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={filled ? `${no}번 ${name}, 수집함` : `${no}번, 아직 못 찾음`}
-      className={cx(
-        "tap relative flex w-full flex-col items-center gap-2 rounded-card bg-surface px-3 pb-3 pt-4 shadow-soft",
-        "transition-transform active:scale-[0.97]",
-        justFilled && "animate-pop-in",
-      )}
-    >
+/** 도감 한 칸: 못 채우면 희미한 실루엣 + ???, 채우면 내 사진 + 이름 */
+export function DexSlot({ no, name, photoSrc, justFilled, href }: DexSlotProps) {
+  const filled = name !== undefined;
+  const className = cx(
+    "tap relative flex h-full w-full flex-col items-center gap-2 rounded-card bg-surface px-2 pb-3 pt-8 shadow-soft",
+    href && "transition-transform active:scale-[0.97]",
+    justFilled && "animate-pop-in",
+  );
+  const body = (
+    <>
       <span className="absolute left-3 top-3 text-caption font-bold text-text-soft">{no}</span>
-      <div className="relative w-[56%]">
+      <div className="w-[62%]">
         {filled ? (
-          <HarubangPhoto src={photoSrc!} alt={`내가 찍은 ${name}`} />
+          <HarubangPhoto src={photoSrc ?? null} alt="" />
         ) : (
           <HarubangSilhouette className="bg-line">
             <span
@@ -40,15 +38,26 @@ export function DexSlot({ no, name, photoSrc, justFilled, onClick }: DexSlotProp
             </span>
           </HarubangSilhouette>
         )}
-        {justFilled && (
-          <div className="absolute -right-3 -top-2">
-            <Stamp small />
-          </div>
-        )}
       </div>
-      <p className={cx("text-label font-extrabold", filled ? "text-basalt" : "text-text-soft")}>
+      <p
+        className={cx(
+          "line-clamp-2 w-full break-words text-center text-label font-extrabold",
+          filled ? "text-basalt" : "text-text-soft",
+        )}
+      >
         {filled ? name : "???"}
       </p>
-    </button>
+    </>
+  );
+  const label = filled ? `${no}번 ${name}, 수집함` : `${no}번, 아직 못 찾음`;
+
+  return href ? (
+    <Link href={href} aria-label={label} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div role="img" aria-label={label} className={className}>
+      {body}
+    </div>
   );
 }

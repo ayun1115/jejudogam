@@ -11,7 +11,6 @@ import { DexSlot } from "@/components/ui/DexSlot";
 import { TextArea, TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Stamp } from "@/components/ui/Stamp";
 import { StyleguidePlayground } from "./Playground";
 import { brand, colors } from "@/lib/tokens";
 
@@ -26,7 +25,7 @@ const SWATCHES: Array<{ name: string; cls: string; hex: string; use: string; con
   { name: "text-soft", cls: "bg-text-soft", hex: colors.textSoft, use: "연한 글자", contrast: "아이보리 위 4.93", dark: true },
   { name: "text", cls: "bg-text", hex: colors.text, use: "본문 글자", contrast: "아이보리 위 7.96", dark: true },
   { name: "basalt", cls: "bg-basalt", hex: colors.basalt, use: "제목·주요 버튼·아이콘 (로고 색)", contrast: "아이보리 위 11.88", dark: true },
-  { name: "persimmon", cls: "bg-persimmon", hex: colors.persimmon, use: "진행률·도장·발견 순간 (로고 슬로건 색)", contrast: "큰 글자 전용 3.06", dark: true },
+  { name: "persimmon", cls: "bg-persimmon", hex: colors.persimmon, use: "진행률·발견 순간 (로고 슬로건 색)", contrast: "큰 글자 전용 3.06", dark: true },
   { name: "persimmon-deep", cls: "bg-persimmon-deep", hex: colors.persimmonDeep, use: "주황 작은 글씨", contrast: "아이보리 5.05 · 주황칩 4.52", dark: true },
   { name: "persimmon-soft", cls: "bg-persimmon-soft", hex: colors.persimmonSoft, use: "주황 칩·알림 바탕" },
   { name: "error", cls: "bg-error", hex: colors.error, use: "오류 (아이콘+글자 함께)", contrast: "아이보리 위 5.87", dark: true },
@@ -168,20 +167,13 @@ export default function StyleguidePage() {
         </div>
       </Section>
 
-      <Section title="도감 칸" note="못 찾은 칸은 연한 실루엣 + 물음표, 채운 칸은 내 사진(여기선 예시 그림). 로고의 돌하르방 모양을 그대로 따왔어요.">
+      <Section title="도감 칸" note="못 찾은 칸은 연한 실루엣 + ???, 채운 칸은 내 사진(여기선 예시 그림) + 이름. 로고의 돌하르방 모양을 그대로 따왔어요.">
         <div className="grid grid-cols-3 gap-3">
           <DexSlot no="001" />
           <DexSlot no="002" name="예시 하르방" photoSrc="/examples/example-photo.svg" />
           <StyleguidePlayground part="slot" />
         </div>
-      </Section>
-
-      <Section title="채움 도장" note="0.3초 등장. 기기에서 '움직임 줄이기'를 켜면 효과 없이 바로 보여요.">
-        <div className="flex items-center gap-6">
-          <Stamp />
-          <Stamp small />
-          <StyleguidePlayground part="replay" />
-        </div>
+        <StyleguidePlayground part="replay" />
       </Section>
 
       <Section title="거리 표시">

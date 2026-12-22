@@ -15,5 +15,5 @@ export function CaptureFromQuery() {
       />
     );
   }
-  return <CameraCapture dolharubangId={id} label="돌하르방이 화면에 꽉 차게 찍어주세요" />;
+  return <CameraCapture key={id} dolharubangId={id} label="돌하르방이 화면에 꽉 차게 찍어주세요" />;
 }

@@ -2,6 +2,7 @@
 // 사용자 좌표는 판정에만 쓰고 저장하거나 기록(log)하지 않아요.
 import { getAdminSupabase, getRequestUser, getServerSecret } from "@/lib/supabase/admin";
 import { CAPTURE_REASON_TEXT, checkCaptureLocation, readCaptureToken } from "@/lib/server/capture";
+import { baseNameOf } from "@/lib/dex";
 import { isDemoModeAllowed } from "@/lib/env";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   const sb = getAdminSupabase();
   const { data: target, error: targetError } = await sb
     .from("dolharubang")
-    .select("id, name, lat, lng")
+    .select("id, name, official_name, lat, lng")
     .eq("id", did)
     .eq("is_published", true)
     .maybeSingle();
@@ -60,7 +61,8 @@ export async function POST(request: Request) {
   // 4) 토큰은 한 번만 (위치까지 통과한 뒤에 사용 처리 → 멀어서 실패하면 다시 시도 가능)
   const used = await sb.from("capture_token_uses").insert({ jti });
   if (used.error) return fail(used.error.code === "23505" ? "token_used" : "잠시 후 다시 시도해주세요.", 409);
-  void sb.from("capture_token_uses").delete().lt("used_at", new Date(Date.now() - 86_400_000).toISOString());
+  // 하루 지난 토큰 기록은 정리해요 (실패해도 등록에는 영향 없음)
+  await sb.from("capture_token_uses").delete().lt("used_at", new Date(Date.now() - 86_400_000).toISOString());
 
   // 5) 사진 저장 → 도감 채우기 (이미 있으면 사진 바꾸기 + 예전 사진 지우기)
   const path = `${user.id}/${did}-${Date.now()}.jpg`;
@@ -69,7 +71,7 @@ export async function POST(request: Request) {
 
   const { data: existing } = await sb
     .from("collections")
-    .select("id, photo_path")
+    .select("id, photo_path, alias")
     .eq("user_id", user.id)
     .eq("dolharubang_id", did)
     .maybeSingle();
@@ -94,5 +96,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return Response.json({ ok: true, name: target.name, replaced: Boolean(existing), isDemo });
+  return Response.json({ ok: true, id: did, name: existing?.alias ?? baseNameOf(target), replaced: Boolean(existing), isDemo });
 }

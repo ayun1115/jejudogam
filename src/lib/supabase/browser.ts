@@ -14,6 +14,14 @@ export function getBrowserSupabase(): SupabaseClient | null {
   return client;
 }
 
+/** 이미 있는 로그인 표만 돌려줘요. 구경만 할 때는 새 계정을 만들지 않아요. */
+export async function getExistingAccessToken(): Promise<string | null> {
+  const sb = getBrowserSupabase();
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 /** 로그인 표(토큰)를 받아요. 없으면 익명으로 시작해요. */
 export async function getAccessToken(): Promise<string | null> {
   const sb = getBrowserSupabase();

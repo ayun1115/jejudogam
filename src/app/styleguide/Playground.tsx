@@ -37,7 +37,7 @@ export function StyleguidePlayground({ part }: { part: "chips" | "toggle" | "slo
       variant="secondary"
       onClick={() => {
         setKey((k) => k + 1);
-        document.querySelectorAll<HTMLElement>(".animate-stamp, .animate-pop-in").forEach((el) => {
+        document.querySelectorAll<HTMLElement>(".animate-pop-in").forEach((el) => {
           el.style.animation = "none";
           void el.offsetWidth;
           el.style.animation = "";

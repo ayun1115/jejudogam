@@ -4,7 +4,7 @@
 // 순서: 위치 동의 → 카메라 열기(서버가 1회용 촬영 토큰 발급) → 촬영(그 순간 GPS 함께) → 서버 확인 → 도감 채움
 import Link from "next/link";
 import { Camera, CircleAlert, LocateFixed, RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LocationConsent } from "./LocationConsent";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -21,7 +21,7 @@ type Phase =
   | { kind: "live" }
   | { kind: "preview"; blob: Blob; url: string; fix: Fix | null }
   | { kind: "uploading"; url: string }
-  | { kind: "done"; url: string; name: string; replaced: boolean }
+  | { kind: "done"; url: string; id: string; name: string; replaced: boolean }
   | { kind: "error"; title: string; message: string; retry: "camera" | "preview" };
 
 /** 카메라 화면을 사진(JPEG)으로 만들어요. 캔버스로 다시 그리면 사진 속 위치·시간 정보는 사라져요. */
@@ -58,7 +58,16 @@ export function CameraCapture({ dolharubangId, label }: { dolharubangId: string;
   }, []);
 
   // 화면을 떠나거나 숨겨지면 카메라와 위치 추적을 꺼요
-  useEffect(() => stopAll, [stopAll]);
+  // (Next.js는 떠난 화면을 숨겨만 두기 때문에, 돌아왔을 때 처음부터 시작하도록 상태도 되돌려요)
+  useLayoutEffect(
+    () => () => {
+      stopAll();
+      tokenRef.current = null;
+      lastFixRef.current = null;
+      setPhase({ kind: "idle" });
+    },
+    [stopAll],
+  );
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -179,7 +188,7 @@ export function CameraCapture({ dolharubangId, label }: { dolharubangId: string;
         return;
       }
       tokenRef.current = null;
-      setPhase({ kind: "done", url, name: json.name, replaced: json.replaced });
+      setPhase({ kind: "done", url, id: json.id, name: json.name, replaced: json.replaced });
     } catch {
       setPhase({
         kind: "error",
@@ -213,8 +222,11 @@ export function CameraCapture({ dolharubangId, label }: { dolharubangId: string;
           <p className="mt-1 text-title font-extrabold text-basalt">{phase.name}</p>
           {demo && <p className="mt-1 text-caption text-text-soft">데모 모드로 채운 칸이에요</p>}
         </div>
-        <Link href="/" className={buttonClass("primary", "lg", true)}>
-          도감 보기
+        <Link href={`/card?id=${encodeURIComponent(phase.id)}`} className={buttonClass("primary", "lg", true)}>
+          카드 보기
+        </Link>
+        <Link href="/" className={buttonClass("ghost", "md", true)}>
+          도감으로
         </Link>
       </div>
     );
