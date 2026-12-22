@@ -1,18 +1,14 @@
 // 상세 카드 보기(GET)와 별명 바꾸기(PATCH)
+import { fail, NO_STORE, readViewer } from "@/lib/server/my-dex";
 import { getAdminSupabase, getRequestUser } from "@/lib/supabase/admin";
 import { DETAIL_COLUMNS, dexNo, toDexDetail } from "@/lib/server/dex";
 import { validateAlias } from "@/lib/alias";
 import { PHOTO_URL_TTL_S } from "@/lib/constants";
 
-const NO_STORE = { "cache-control": "private, no-store" };
-const fail = (message: string, status: number) =>
-  Response.json({ ok: false, message }, { status, headers: NO_STORE });
-
 export async function GET(request: Request, ctx: RouteContext<"/api/dex/[id]">) {
   const { id } = await ctx.params;
-  const hasAuth = request.headers.has("authorization");
-  const user = hasAuth ? await getRequestUser(request) : null;
-  if (hasAuth && !user) return fail("로그인 정보를 확인하지 못했어요. 새로고침해주세요.", 401);
+  const user = await readViewer(request);
+  if (user === "invalid") return fail("로그인 정보를 확인하지 못했어요. 새로고침해주세요.", 401);
 
   const sb = getAdminSupabase();
   const [dol, ids, mine] = await Promise.all([

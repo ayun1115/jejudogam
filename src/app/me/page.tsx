@@ -2,6 +2,7 @@ import { DemoToggle } from "@/components/DemoToggle";
 import { PageHeader } from "@/components/PageHeader";
 import { SourceNote } from "@/components/SourceNote";
 import { Card } from "@/components/ui/Card";
+import { MAP_CREDIT } from "@/lib/map-config";
 import { isDemoModeAllowed } from "@/lib/env";
 import { CAPTURE_RADIUS_M, REPORT_COORD_DECIMALS } from "@/lib/constants";
 
@@ -33,13 +34,17 @@ export default function MePage() {
             동의하시면 그 돌하르방의 좌표를 소수점 {REPORT_COORD_DECIMALS}자리(약 10m 단위)로 줄여서 저장해요.
             누가 제보했는지와 좌표는 서로 다른 곳에 따로 저장해서 이어 볼 수 없어요.
           </li>
+          <li>
+            지도에서 거리를 잴 때: 내 위치는 이 기기 안에서만 계산하고 우리 서버로 보내지 않아요. 지도 그림은
+            OpenFreeMap에서 받아 와서, 보고 있는 지역이 어디쯤인지는 그쪽에 전달돼요.
+          </li>
           <li>사진 속 위치·시간 정보는 믿지 않고, 올릴 때 지워요.</li>
           <li>내가 찍은 사진은 기본적으로 나만 볼 수 있어요.</li>
           <li>솔직한 한계: 휴대폰 위치도 속일 수 있어서, 이 확인은 재미를 위한 가벼운 확인이에요.</li>
         </ul>
       </Card>
 
-      <SourceNote extra="지도: 카카오맵(연결 예정)" />
+      <SourceNote extra={MAP_CREDIT} />
     </section>
   );
 }

@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: [
     { command: "node tests/e2e/fake-supabase.mjs", url: `${FAKE}/health`, reuseExistingServer: false },
     {
-      command: "npx next build && npx next start -p 3100",
+      command: "npm run build && npx next start -p 3100",
       url: APP,
       reuseExistingServer: false,
       timeout: 180_000,

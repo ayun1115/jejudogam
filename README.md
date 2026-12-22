@@ -14,7 +14,7 @@
 
 ## 기술
 
-Next.js(App Router) · TypeScript · Tailwind CSS · Supabase(데이터베이스·로그인·사진 보관) · 카카오맵 · Vercel(배포)
+Next.js(App Router) · TypeScript · Tailwind CSS · Supabase(데이터베이스·로그인·사진 보관) · MapLibre + OpenFreeMap(지도) · Vercel(배포)
 
 ## 내 컴퓨터에서 실행하기
 
@@ -58,7 +58,7 @@ npm run test:e2e
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | 브라우저·서버 | Supabase 프로젝트 주소 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 브라우저·서버 | Supabase 공개용 키(anon 또는 publishable) |
-| `NEXT_PUBLIC_KAKAO_MAP_KEY` | 브라우저 | 카카오맵 JavaScript 키(등록한 주소에서만 작동) |
+| `NEXT_PUBLIC_KAKAO_MAP_KEY` | 브라우저 | 지금은 쓰지 않아요 (지도를 OpenFreeMap으로 바꿈) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **서버 전용** | Supabase 비밀 키. 브라우저에 절대 노출 금지 |
 | `HINT_SALT` | **서버 전용** | "?" 원 위치를 정하는 비밀 값(아무 긴 문장) |
 | `GEMINI_API_KEY` | **서버 전용** | (선택) AI 사진 확인. 없으면 건너뜀 |
@@ -77,7 +77,7 @@ npm run test:e2e
 - **직접 수집**: 프로젝트 운영자가 현장에서 직접 확인해 입력한 돌하르방 위치·정보
 - **사용자 제보**: 사용자가 보낸 제보 중 운영자가 확인·승인한 것
 - 테스트용 가짜 데이터(`data/sample_dolharubang.csv`)는 이름에 **[예시]**가 붙어 있고, 좌표는 바다 위예요.
-- 지도: 카카오맵 (이용 조건·출처 표기는 연결 단계에서 공식 문서를 확인해 반영 예정)
+- 지도: OpenFreeMap © OpenMapTiles, 데이터 © OpenStreetMap 기여자 (키 없이 쓰는 무료 지도라 예고 없이 바뀌거나 멈출 수 있어요)
 
 ## 개인정보·위치 정보
 
@@ -92,6 +92,14 @@ npm run test:e2e
 - 이름은 정식 명칭을 먼저 쓰고, 없으면 많이 불리는 이름을 써요.
 - 별명은 1~20자이고 내 도감에서만 보여요. 쓸 수 없는 말 목록은 `src/lib/banned-words.ts`에서 고쳐요.
 - 사진을 바꾸려면 현장에서 다시 찍어야 하고, 예전 사진은 보관함에서 지워요.
+
+## 지도
+
+- 내 위치를 따라가는 기울어진 지도예요. 방향 권한을 허락하면 보는 방향으로 지도가 돌고, 거절하면 북쪽이 위예요.
+- 못 찾은 곳은 흐린 "?" 원만 서버에서 보내요. 정확한 좌표와 이름은 찾은 뒤에만 보내요.
+- 거리는 쓰는 기기 안에서만 계산하고, 내 위치를 우리 서버로 보내지 않아요.
+- 지도가 안 뜨면 가까운 곳 목록과 거리만 보여줘요.
+- 지도 제공처와 확대·기울기는 `src/lib/map-config.ts`에서 바꿔요.
 
 ## 하르방 이야기
 

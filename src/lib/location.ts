@@ -14,11 +14,11 @@ function toFix(p: GeolocationPosition): Fix {
 }
 
 /** 지금 위치를 새로 한 번 받아요 (예전 값 재사용 안 함) */
-export function getFreshFix(timeoutMs = 15000): Promise<Fix> {
+export function getFreshFix(timeoutMs = 15000, precise = true): Promise<Fix> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) return reject(new Error("unsupported"));
     navigator.geolocation.getCurrentPosition((p) => resolve(toFix(p)), reject, {
-      enableHighAccuracy: true,
+      enableHighAccuracy: precise,
       maximumAge: 0,
       timeout: timeoutMs,
     });
@@ -55,7 +55,11 @@ export function useLocationPermission() {
   /** 동의 버튼: 브라우저 권한 창을 띄우고, 위치를 받으면 동의 완료 */
   const requestConsent = useCallback(async (): Promise<boolean> => {
     try {
-      await getFreshFix();
+      // GPS가 없는 컴퓨터는 정밀 위치를 못 줄 때가 있어서, 대략적인 위치로 한 번 더 물어봐요
+      await getFreshFix(10_000).catch((e: GeolocationPositionError) => {
+        if (e?.code === 1) throw e;
+        return getFreshFix(10_000, false);
+      });
       window.localStorage.setItem(CONSENT_KEY, "yes");
       setState("granted");
       return true;

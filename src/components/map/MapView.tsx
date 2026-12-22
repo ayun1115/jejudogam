@@ -1,0 +1,273 @@
+"use client";
+
+import Link from "next/link";
+import { Camera, Compass, LocateFixed, X } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { LocationConsent } from "@/components/capture/LocationConsent";
+import { useDexApi } from "@/components/dex/useDexApi";
+import { StateView } from "@/components/StateView";
+import { LoadingStory } from "@/components/story/LoadingStory";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { HarubangSilhouette } from "@/components/ui/Harubang";
+import { Notice } from "@/components/ui/Notice";
+import { PhotoImage } from "@/components/ui/PhotoImage";
+import { cx } from "@/lib/cx";
+import { useDemoMode } from "@/lib/demo";
+import { destinationPoint, formatDistance, type LatLng } from "@/lib/geo";
+import { useLocationPermission } from "@/lib/location";
+import { JEJU_CENTER, ROUGH_ACCURACY_M } from "@/lib/map-config";
+import { sortTargets, type MapTarget } from "@/lib/map-targets";
+import { useHeading } from "@/lib/useHeading";
+import { useWatchPosition } from "@/lib/useWatchPosition";
+import { JejuMap, type JejuMapHandle } from "./JejuMap";
+
+const pickTargets = (json: Record<string, unknown>) => json.targets as MapTarget[];
+const NO_TARGETS: MapTarget[] = [];
+
+const nameOf = (t: MapTarget) => (t.found ? t.name : "???");
+
+function distanceText(t: MapTarget, m: number | null) {
+  if (m === null) return null;
+  if (!t.found && m === 0) return "? 구역 안이에요";
+  return formatDistance(m);
+}
+
+function Thumb({ target }: { target: MapTarget }) {
+  return (
+    <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+      {target.found ? <PhotoImage src={target.photoUrl} alt="" /> : <HarubangSilhouette className="w-5 bg-text-soft" />}
+    </span>
+  );
+}
+
+export function MapView() {
+  const { state, retry } = useDexApi("/api/map", pickTargets);
+  const targets = state.kind === "ready" ? state.data : NO_TARGETS;
+
+  const demo = useDemoMode();
+  const location = useLocationPermission();
+  const [askConsent, setAskConsent] = useState(false);
+  const { fix, failed } = useWatchPosition(!demo && location.state === "granted");
+
+  // 데모 위치: 첫 번째 못 찾은 "?" 원에서 남쪽으로 200m 떨어진 곳에 있는 셈 쳐요
+  const me = useMemo<LatLng | null>(() => {
+    if (!demo) return fix;
+    const first = targets.find((t) => !t.found) ?? targets[0];
+    return first ? destinationPoint(first.center, Math.PI, 200) : JEJU_CENTER;
+  }, [demo, fix, targets]);
+
+  const mapRef = useRef<JejuMapHandle>(null);
+  const headingChanged = useCallback(() => mapRef.current?.headingChanged(), []);
+  const heading = useHeading(headingChanged);
+
+  const [mapState, setMapState] = useState<"loading" | "ready" | "failed">("loading");
+  const [follow, setFollow] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const list = useMemo(() => sortTargets(targets, me), [targets, me]);
+  const selected = list.find((x) => x.target.id === selectedId) ?? null;
+
+  function select(t: MapTarget) {
+    setSelectedId(t.id);
+    setFollow(false);
+    mapRef.current?.showTarget(t);
+  }
+
+  function locate() {
+    if (!demo && location.state !== "granted") return setAskConsent(true);
+    setSelectedId(null);
+    setFollow(true);
+    if (heading.state === "off") void heading.turnOn();
+  }
+
+  const needsConsent = !demo && location.state !== "granted" && location.state !== "unknown";
+
+  return (
+    <div className="space-y-5">
+      {mapState === "failed" ? (
+        <Notice tone="error" title="지도를 불러오지 못했어요">
+          아래 목록에서 가까운 곳과 거리는 볼 수 있어요. 인터넷 연결을 확인하고 다시 들어와 주세요.
+        </Notice>
+      ) : (
+        <div className="relative h-[56dvh] min-h-80 overflow-hidden rounded-card bg-muted shadow-soft">
+          <JejuMap
+            ref={mapRef}
+            targets={targets}
+            me={me}
+            follow={follow}
+            headingRef={heading.headingRef}
+            onSelect={(id) => {
+              const t = targets.find((x) => x.id === id);
+              if (t) select(t);
+            }}
+            onUserMove={() => setFollow(false)}
+            onReady={() => setMapState("ready")}
+            onFail={() => setMapState("failed")}
+          />
+
+          {mapState === "loading" && (
+            <div
+              role="status"
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-muted px-8 text-center"
+            >
+              <HarubangSilhouette className="w-12 animate-pulse bg-text-soft" />
+              <p className="text-body font-extrabold text-basalt">지도를 펼치는 중이에요</p>
+              <div className="min-h-15">
+                <LoadingStory />
+              </div>
+            </div>
+          )}
+
+          {mapState === "ready" && (
+            <>
+              <button
+                type="button"
+                onClick={locate}
+                aria-pressed={follow && me !== null}
+                aria-label="내 위치 따라가기"
+                className={cx(
+                  "tap absolute right-3 top-3 z-10 flex size-12 items-center justify-center rounded-full shadow-lift",
+                  follow && me ? "bg-basalt text-ivory" : "bg-surface text-basalt",
+                )}
+              >
+                <LocateFixed aria-hidden size={22} strokeWidth={2.4} />
+              </button>
+              {me && heading.state !== "unsupported" && (
+                <button
+                  type="button"
+                  onClick={() => (heading.state === "on" ? heading.turnOff() : (setFollow(true), void heading.turnOn()))}
+                  aria-pressed={heading.state === "on"}
+                  aria-label="보는 방향으로 지도 돌리기"
+                  className={cx(
+                    "tap absolute right-3 top-[72px] z-10 flex size-12 items-center justify-center rounded-full shadow-lift",
+                    heading.state === "on" ? "bg-basalt text-ivory" : "bg-surface text-basalt",
+                  )}
+                >
+                  <Compass aria-hidden size={22} strokeWidth={2.4} />
+                </button>
+              )}
+            </>
+          )}
+
+          {selected && mapState === "ready" && (
+            <div
+              data-testid="map-selected"
+              className="absolute inset-x-3 bottom-9 z-10 animate-fade-in space-y-3 rounded-card bg-surface p-4 shadow-lift"
+            >
+              <div className="flex items-center gap-3">
+                <Thumb target={selected.target} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-body font-extrabold text-basalt">{nameOf(selected.target)}</p>
+                  <p className="text-caption text-text-soft">
+                    {[`No. ${selected.target.no}`, selected.target.region, distanceText(selected.target, selected.distanceM)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="닫기"
+                  onClick={() => setSelectedId(null)}
+                  className="tap -mr-2 flex items-center justify-center text-text-soft"
+                >
+                  <X aria-hidden size={20} strokeWidth={2.4} />
+                </button>
+              </div>
+              {selected.target.found ? (
+                <Link
+                  href={`/card?id=${encodeURIComponent(selected.target.id)}`}
+                  className={buttonClass("secondary", "md", true)}
+                >
+                  카드 보기
+                </Link>
+              ) : (
+                <Link
+                  href={`/capture?id=${encodeURIComponent(selected.target.id)}`}
+                  className={buttonClass("primary", "md", true)}
+                >
+                  <Camera aria-hidden size={18} strokeWidth={2.4} />
+                  찍어서 채우기
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {needsConsent &&
+        (askConsent || location.state === "denied" ? (
+          <LocationConsent state={location.state} onConsent={location.requestConsent} purpose="map" />
+        ) : (
+          <Card className="flex items-center gap-3">
+            <p className="flex-1 text-label text-text">위치를 켜면 가까운 곳부터 거리로 보여드려요.</p>
+            <Button onClick={() => setAskConsent(true)}>위치 켜기</Button>
+          </Card>
+        ))}
+      {!demo && location.state === "granted" && failed && !fix && (
+        <Notice tone="error" title="위치를 받지 못했어요">
+          하늘이 보이는 곳에서 잠시 기다려주세요. 지도와 목록은 그대로 볼 수 있어요.
+        </Notice>
+      )}
+      {!demo && fix && fix.accuracyM > ROUGH_ACCURACY_M && (
+        <Notice title={`대략적인 위치예요 (오차 약 ${formatDistance(fix.accuracyM)})`}>
+          컴퓨터에는 GPS가 없어서 실제와 차이가 날 수 있어요. 정확한 거리는 휴대폰에서 확인해주세요.
+        </Notice>
+      )}
+      {(heading.state === "denied" || heading.state === "unsupported") && (
+        <Notice title={heading.state === "denied" ? "방향 권한이 꺼져 있어요" : "이 기기에서는 방향을 알 수 없어요"}>
+          북쪽이 위인 지도로 보여드려요. 두 손가락으로 돌려 볼 수도 있어요.
+        </Notice>
+      )}
+
+      {state.kind === "error" ? (
+        <StateView
+          kind={state.offline ? "offline" : "error"}
+          title={state.offline ? "오프라인이에요" : "돌하르방 위치를 불러오지 못했어요"}
+          description={state.message}
+          action={<Button onClick={retry}>다시 시도</Button>}
+        />
+      ) : state.kind === "ready" && targets.length === 0 ? (
+        <StateView
+          kind="empty"
+          title="아직 지도에 돌하르방이 없어요"
+          description="돌하르방 데이터를 넣으면 여기에 ? 구역이 나타나요."
+        />
+      ) : state.kind === "ready" ? (
+        <section aria-labelledby="near-title">
+          <h2 id="near-title" className="mb-3 text-heading font-extrabold text-basalt">
+            {me ? "가까운 순서" : "돌하르방 목록"}
+          </h2>
+          <ul className="space-y-3">
+            {list.map(({ target: t, distanceM }) => (
+              <li key={t.id}>
+                <Link
+                  href={`/card?id=${encodeURIComponent(t.id)}`}
+                  onClick={(e) => {
+                    // 지도가 있으면 지도에서 보여주고, 없으면 카드로 가요
+                    if (mapState !== "ready") return;
+                    e.preventDefault();
+                    select(t);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="tap flex items-center gap-3 rounded-card bg-surface p-4 shadow-soft active:bg-muted"
+                >
+                  <Thumb target={t} />
+                  <span className="min-w-0 flex-1">
+                    <span className={cx("block truncate text-body font-extrabold", t.found ? "text-basalt" : "text-text-soft")}>
+                      {nameOf(t)}
+                    </span>
+                    <span className="block text-caption text-text-soft">
+                      No. {t.no} · {t.region}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-label font-extrabold text-basalt">{distanceText(t, distanceM)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

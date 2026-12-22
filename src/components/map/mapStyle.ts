@@ -1,0 +1,50 @@
+// 무료 지도 스타일을 제주도감 색과 한글 이름으로 바꿔요.
+import type { StyleSpecification } from "maplibre-gl";
+import { colors } from "@/lib/tokens";
+
+/** 한글 이름을 먼저 쓰고, 없으면 원래 이름 */
+const KOREAN_NAME = ["coalesce", ["get", "name:ko"], ["get", "name:nonlatin"], ["get", "name"]];
+
+const FILL: Record<string, string> = {
+  background: colors.ivory,
+  water: colors.line,
+  park: colors.muted,
+  landcover_wood: colors.muted,
+  landuse_residential: colors.ivory,
+  building: colors.muted,
+};
+
+export function toDogamStyle(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.map((layer) => {
+    const l = structuredClone(layer) as { id: string; type: string; layout?: Record<string, unknown>; paint?: Record<string, unknown> };
+    const color = FILL[l.id];
+    if (color && l.type === "background") l.paint = { ...l.paint, "background-color": color };
+    if (color && l.type === "fill") l.paint = { ...l.paint, "fill-color": color };
+    if (l.type === "symbol") {
+      // 도로 번호는 그대로 두고, 이름만 한글로
+      if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name")) {
+        l.layout = { ...l.layout, "text-field": KOREAN_NAME };
+      }
+      l.paint = { ...l.paint, "text-color": colors.text, "text-halo-color": colors.ivory };
+    }
+    return l;
+  });
+
+  // 가까이 보면 건물이 살짝 솟아 보여요
+  const firstLabel = layers.findIndex((l) => l.type === "symbol");
+  layers.splice(firstLabel < 0 ? layers.length : firstLabel, 0, {
+    id: "building-3d",
+    type: "fill-extrusion",
+    source: "openmaptiles",
+    "source-layer": "building",
+    minzoom: 14,
+    paint: {
+      "fill-extrusion-color": colors.surface,
+      "fill-extrusion-height": ["coalesce", ["get", "render_height"], 4],
+      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+      "fill-extrusion-opacity": 0.75,
+    },
+  } as (typeof layers)[number]);
+
+  return { ...style, layers: layers as unknown as StyleSpecification["layers"] };
+}
