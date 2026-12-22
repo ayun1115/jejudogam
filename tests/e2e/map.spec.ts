@@ -25,8 +25,10 @@ test("동의 없이도 지도와 목록을 보고, 정확한 위치와 이름은
   // 지도가 실제로 자리를 차지하는지 (높이가 0이면 아무것도 안 보여요)
   expect((await page.getByTestId("map").boundingBox())!.height).toBeGreaterThan(300);
   await expect(page.getByText("지도를 펼치는 중이에요")).toHaveCount(0);
-  // 붙어 있는 두 곳은 숫자로 묶이고, 누르면 펼쳐져요
+  // 처음에는 거리에서 보는 3D라 하나씩 서 있고, 멀리서 보면 붙어 있는 두 곳이 숫자로 묶여요
   const pins = page.getByRole("button", { name: /아직 못 찾은 곳/ });
+  await expect(pins).toHaveCount(3);
+  await page.getByRole("button", { name: "제주 전체 보기" }).click();
   await expect(pins).toHaveCount(1);
   await page.getByRole("button", { name: /돌하르방 2곳 묶음/ }).click();
   await expect(pins).toHaveCount(3);
@@ -68,7 +70,7 @@ test("위치를 켜면 나를 따라가고 가까운 순서로 바뀐다", async
 test("보는 방향으로 지도가 돈다", async ({ page, context }) => {
   await blankMap(page);
   await context.grantPermissions(["geolocation", "accelerometer", "gyroscope", "magnetometer"]);
-  await context.setGeolocation(HERE);
+  await context.setGeolocation({ ...HERE, latitude: 33.0482 });
   await page.addInitScript(() => localStorage.setItem("jejudogam.locationConsent", "yes"));
   await page.goto("/map");
   const pin = page.getByRole("button", { name: /^001번/ });
@@ -91,6 +93,18 @@ test("보는 방향으로 지도가 돈다", async ({ page, context }) => {
       return (await pin.boundingBox())!.y;
     })
     .toBeGreaterThan(me.y + 50);
+
+  // 다시 북쪽을 보고, 서 있는 입체 하르방을 직접 눌러요
+  await expect
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { alpha: 0, absolute: true })),
+      );
+      return (await pin.boundingBox())!.y;
+    })
+    .toBeLessThan(me.y);
+  await pin.click();
+  await expect(page.getByTestId("map-selected")).toContainText("No. 001");
 });
 
 test("컴퓨터처럼 위치가 대략적이면 오차를 알려준다", async ({ page, context }) => {

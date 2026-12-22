@@ -57,6 +57,21 @@ export function targetElement(t: MapTarget, onClick: () => void): HTMLElement {
   return button;
 }
 
+/** 입체 하르방의 머리 위 표시. 버튼이 하르방 몸 전체를 덮어서 몸을 눌러도 돼요. */
+export function overheadElement(t: MapTarget, onClick: () => void) {
+  const element = targetElement(t, onClick);
+  element.classList.replace("items-center", "items-start");
+  if (!t.found) {
+    const bubble = document.createElement("span");
+    bubble.className =
+      "flex size-7 items-center justify-center rounded-full bg-surface text-label font-extrabold text-basalt shadow-lift";
+    bubble.textContent = "?";
+    element.replaceChildren(bubble);
+  }
+  const gap = t.found ? 52 : 32;
+  return { element, onHeight: (px: number) => (element.style.height = `${Math.round(px) + gap}px`) };
+}
+
 /** 여러 곳을 묶은 숫자. 모두 찾은 묶음만 주황 테두리예요. */
 export function groupElement(targets: readonly MapTarget[], onClick: () => void): HTMLElement {
   const found = targets.filter((t) => t.found).length;
@@ -94,6 +109,7 @@ export function meElements() {
   body.setAttribute("aria-label", "내 위치");
   body.dataset.testid = "me-marker";
   body.className = "pointer-events-none z-2 drop-shadow-md";
-  body.append(shrinkable(silhouette("block h-[52px] w-8 bg-basalt"), "bottom"));
+  // 거리에서는 입체 하르방이 대신 서 있어서 납작한 그림을 숨겨요
+  body.append(shrinkable(silhouette("flat-me block h-[52px] w-8 bg-basalt"), "bottom"));
   return { ground, arrow, body };
 }

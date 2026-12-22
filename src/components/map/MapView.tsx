@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Camera, Compass, LocateFixed, X } from "lucide-react";
+import { Camera, Compass, LocateFixed, Map as MapIcon, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { LocationConsent } from "@/components/capture/LocationConsent";
 import { useDexApi } from "@/components/dex/useDexApi";
@@ -90,7 +90,7 @@ export function MapView() {
           아래 목록에서 가까운 곳과 거리는 볼 수 있어요. 인터넷 연결을 확인하고 다시 들어와 주세요.
         </Notice>
       ) : (
-        <div className="relative h-[56dvh] min-h-80 overflow-hidden rounded-card bg-muted shadow-soft">
+        <div className="relative h-[66dvh] min-h-80 overflow-hidden rounded-card bg-muted shadow-soft">
           <JejuMap
             ref={mapRef}
             targets={targets}
@@ -120,14 +120,14 @@ export function MapView() {
           )}
 
           {mapState === "ready" && (
-            <>
+            <div className="absolute right-3 top-3 z-10 space-y-3">
               <button
                 type="button"
                 onClick={locate}
                 aria-pressed={follow && me !== null}
                 aria-label="내 위치 따라가기"
                 className={cx(
-                  "tap absolute right-3 top-3 z-10 flex size-12 items-center justify-center rounded-full shadow-lift",
+                  "tap flex size-12 items-center justify-center rounded-full shadow-lift",
                   follow && me ? "bg-basalt text-ivory" : "bg-surface text-basalt",
                 )}
               >
@@ -140,14 +140,26 @@ export function MapView() {
                   aria-pressed={heading.state === "on"}
                   aria-label="보는 방향으로 지도 돌리기"
                   className={cx(
-                    "tap absolute right-3 top-[72px] z-10 flex size-12 items-center justify-center rounded-full shadow-lift",
+                    "tap flex size-12 items-center justify-center rounded-full shadow-lift",
                     heading.state === "on" ? "bg-basalt text-ivory" : "bg-surface text-basalt",
                   )}
                 >
                   <Compass aria-hidden size={22} strokeWidth={2.4} />
                 </button>
               )}
-            </>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setFollow(false);
+                  mapRef.current?.showAll();
+                }}
+                aria-label="제주 전체 보기"
+                className="tap flex size-12 items-center justify-center rounded-full bg-surface text-basalt shadow-lift"
+              >
+                <MapIcon aria-hidden size={22} strokeWidth={2.4} />
+              </button>
+            </div>
           )}
 
           {selected && mapState === "ready" && (

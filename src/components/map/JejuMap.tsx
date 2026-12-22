@@ -11,25 +11,41 @@ import {
   FOLLOW_ZOOM,
   GROUP_MAX_ZOOM,
   JEJU_CENTER,
+  JEJU_PITCH,
   JEJU_ZOOM,
   MAP_STYLE_URL,
   MAP_TIMEOUT_MS,
+  MAX_PITCH,
   PIN_LABEL_MIN_SCALE,
+  START_CENTER,
+  STATUE_MIN_ZOOM,
+  STATUE_PX,
   pinScale,
 } from "@/lib/map-config";
 import { groupTargets, type MapTarget } from "@/lib/map-targets";
 import { colors } from "@/lib/tokens";
-import { groupElement, meElements, targetElement } from "./markers";
+import { groupElement, meElements, overheadElement, targetElement } from "./markers";
 import { toDogamStyle } from "./mapStyle";
+import { statueLayer, type Statue } from "./statues";
 
 export type JejuMapHandle = {
   /** 보는 방향이 바뀌었을 때 */
   headingChanged: () => void;
   /** 고른 돌하르방으로 이동 */
   showTarget: (t: MapTarget) => void;
+  /** 제주 전체 보기 */
+  showAll: () => void;
 };
 
 const toLngLat = (p: LatLng): [number, number] => [p.lng, p.lat];
+
+/** 내가 화면 아래쪽에 서고 앞길이 넓게 보이도록 위를 비워요 */
+const streetPadding = (map: MapLibreMap) => ({
+  top: map.getContainer().clientHeight * 0.3,
+  bottom: 0,
+  left: 0,
+  right: 0,
+});
 
 /** "?" 원을 지도에 그릴 모양으로 */
 function circles(targets: readonly MapTarget[]) {
@@ -51,7 +67,9 @@ type Live = {
   targetMarkers: Marker[];
   /** 지금 그려진 묶음. 같으면 다시 그리지 않아요. */
   drawn: string;
-  me: { ground: Marker; arrow: HTMLElement; body: Marker } | null;
+  statues: Statue[];
+  /** 화면에 보이는 나. 실제 위치로 부드럽게 걸어가요. */
+  me: { ground: Marker; arrow: HTMLElement; body: Marker; at: LatLng; facing: number | null } | null;
   /** 처음 날아가는 중이거나 손으로 확대하는 중이면 따라가기를 잠깐 쉬어요 */
   busy: boolean;
   frame: number;
@@ -86,24 +104,47 @@ export function JejuMap({
     latest.current = { targets, me, follow, onSelect, onUserMove, onReady, onFail };
   });
 
-  /** 나와 방향을 조금씩 부드럽게 따라가요. 다 따라가면 멈춰서 배터리를 아껴요. */
+  /** 보이는 나와 카메라가 실제 위치·방향을 조금씩 부드럽게 따라가요. 다 따라가면 멈춰서 배터리를 아껴요. */
   const chase = useCallback(() => {
     const live = liveRef.current;
     if (!live || live.frame) return;
     const step = () => {
       live.frame = 0;
       const { me: pos, follow: on } = latest.current;
-      if (!on || !pos || live.busy || liveRef.current !== live) return;
-      const c = live.map.getCenter();
-      const turn = headingRef.current === null ? 0 : shortestTurn(live.map.getBearing(), headingRef.current);
-      const far = distanceMeters({ lat: c.lat, lng: c.lng }, pos);
-      if (far < 0.3 && Math.abs(turn) < 0.5) return;
+      const me = live.me;
+      if (!pos || !me || liveRef.current !== live) return;
       const k = 0.15;
-      live.map.jumpTo({
-        center: [c.lng + (pos.lng - c.lng) * k, c.lat + (pos.lat - c.lat) * k],
-        bearing: live.map.getBearing() + turn * k,
-      });
-      live.frame = requestAnimationFrame(step);
+      const heading = headingRef.current;
+      let settled = true;
+
+      const walk = distanceMeters(me.at, pos);
+      const near = walk < 0.3 || walk > 200; // 너무 멀면 걷지 않고 바로 옮겨요
+      if (!near) settled = false;
+      me.at = near ? pos : { lat: me.at.lat + (pos.lat - me.at.lat) * k, lng: me.at.lng + (pos.lng - me.at.lng) * k };
+      if (heading === null) me.facing = null;
+      else {
+        const turn = shortestTurn(me.facing ?? heading, heading);
+        if (Math.abs(turn) >= 0.5) settled = false;
+        me.facing = (me.facing ?? heading) + turn * k;
+      }
+      me.ground.setLngLat(toLngLat(me.at));
+      me.body.setLngLat(toLngLat(me.at));
+      me.arrow.classList.toggle("hidden", me.facing === null);
+      if (me.facing !== null) me.ground.setRotation(me.facing);
+
+      if (on && !live.busy) {
+        const c = live.map.getCenter();
+        const turn = heading === null ? 0 : shortestTurn(live.map.getBearing(), heading);
+        if (distanceMeters({ lat: c.lat, lng: c.lng }, me.at) >= 0.3 || Math.abs(turn) >= 0.5) {
+          settled = false;
+          live.map.jumpTo({
+            center: [c.lng + (me.at.lng - c.lng) * k, c.lat + (me.at.lat - c.lat) * k],
+            bearing: live.map.getBearing() + turn * k,
+          });
+        }
+      }
+      live.map.triggerRepaint();
+      if (!settled) live.frame = requestAnimationFrame(step);
     };
     live.frame = requestAnimationFrame(step);
   }, [headingRef]);
@@ -112,20 +153,30 @@ export function JejuMap({
   const drawPins = useCallback((force: boolean) => {
     const live = liveRef.current;
     if (!live) return;
-    const groups = groupTargets(latest.current.targets, live.map.getZoom());
-    const drawn = groups.map((g) => g.targets.map((t) => t.id).join(",")).join("|");
+    const zoom = live.map.getZoom();
+    const standing = zoom >= STATUE_MIN_ZOOM;
+    const groups = groupTargets(latest.current.targets, zoom);
+    const drawn = `${standing}|` + groups.map((g) => g.targets.map((t) => t.id).join(",")).join("|");
     if (!force && drawn === live.drawn) return;
     live.drawn = drawn;
     live.targetMarkers.forEach((m) => m.remove());
+    live.statues = [];
     live.targetMarkers = groups.map(({ center, targets: list }) => {
       const spread = () => {
         latest.current.onUserMove();
         const bounds = new live.lib.LngLatBounds();
         list.forEach((t) => bounds.extend(toLngLat(t.center)));
-        live.map.fitBounds(bounds, { padding: 70, maxZoom: GROUP_MAX_ZOOM + 0.5, duration: 1200 });
+        live.map.fitBounds(bounds, { padding: 70, maxZoom: GROUP_MAX_ZOOM + 0.5, pitch: 45, duration: 1200 });
       };
-      const element =
-        list.length > 1 ? groupElement(list, spread) : targetElement(list[0], () => latest.current.onSelect(list[0].id));
+      const t = list[0];
+      const select = () => latest.current.onSelect(t.id);
+      if (standing && list.length === 1) {
+        const { element, onHeight } = overheadElement(t, select);
+        onHeight(STATUE_PX);
+        live.statues.push({ position: t.center, facing: null, look: t.found ? "found" : "hidden", onHeight });
+        return new live.lib.Marker({ element, anchor: "bottom" }).setLngLat(toLngLat(t.center)).addTo(live.map);
+      }
+      const element = list.length > 1 ? groupElement(list, spread) : targetElement(t, select);
       return new live.lib.Marker({ element }).setLngLat(toLngLat(center)).addTo(live.map);
     });
   }, []);
@@ -150,6 +201,8 @@ export function JejuMap({
     if (!live.me) {
       const el = meElements();
       live.me = {
+        at: pos,
+        facing: headingRef.current,
         arrow: el.arrow,
         ground: new live.lib.Marker({ element: el.ground, pitchAlignment: "map", rotationAlignment: "map" })
           .setLngLat(toLngLat(pos))
@@ -157,11 +210,8 @@ export function JejuMap({
         body: new live.lib.Marker({ element: el.body, anchor: "bottom" }).setLngLat(toLngLat(pos)).addTo(live.map),
       };
     }
-    live.me.ground.setLngLat(toLngLat(pos));
-    live.me.body.setLngLat(toLngLat(pos));
-    live.me.arrow.classList.toggle("hidden", headingRef.current === null);
-    if (headingRef.current !== null) live.me.ground.setRotation(headingRef.current);
-  }, [headingRef]);
+    chase();
+  }, [headingRef, chase]);
 
   const flyToMe = useCallback(() => {
     const live = liveRef.current;
@@ -174,7 +224,13 @@ export function JejuMap({
       live.busy = false;
       chase();
     });
-    live.map.flyTo({ center: toLngLat(pos), zoom: FOLLOW_ZOOM, pitch: FOLLOW_PITCH, duration: 2000 });
+    live.map.flyTo({
+      center: toLngLat(pos),
+      zoom: FOLLOW_ZOOM,
+      pitch: FOLLOW_PITCH,
+      padding: streetPadding(live.map),
+      duration: 2000,
+    });
   }, [chase]);
 
   // 지도 만들기 (화면을 떠나면 지도를 닫아서 배터리와 메모리를 아껴요)
@@ -202,13 +258,17 @@ export function JejuMap({
         const map = new lib.Map({
           container: boxRef.current,
           style: toDogamStyle(style),
-          center: toLngLat(JEJU_CENTER),
-          zoom: JEJU_ZOOM,
-          maxPitch: 65,
+          center: toLngLat(START_CENTER),
+          zoom: FOLLOW_ZOOM - 0.6,
+          pitch: FOLLOW_PITCH,
+          bearing: -20,
+          maxPitch: MAX_PITCH,
+          // 화면이 촘촘한 휴대폰은 이미 매끈해서, 일반 모니터에서만 테두리를 다듬어요
+          canvasContextAttributes: { antialias: window.devicePixelRatio < 2 },
           attributionControl: { compact: true },
           locale: { "Map.Title": "돌하르방 지도", "AttributionControl.ToggleAttribution": "지도 출처 보기" },
         });
-        const live: Live = { lib, map, targetMarkers: [], drawn: "", me: null, busy: false, frame: 0 };
+        const live: Live = { lib, map, targetMarkers: [], drawn: "", statues: [], me: null, busy: false, frame: 0 };
         liveRef.current = live;
 
         // 축소할수록 표시를 작게
@@ -216,6 +276,7 @@ export function JejuMap({
           const scale = pinScale(map.getZoom());
           const box = map.getContainer();
           box.style.setProperty("--pin-scale", scale.toFixed(3));
+          box.classList.toggle("[&_.flat-me]:opacity-0", map.getZoom() >= STATUE_MIN_ZOOM);
           box.classList.toggle("[&_.pin-label]:invisible", scale < PIN_LABEL_MIN_SCALE);
         };
         resizePins();
@@ -250,6 +311,21 @@ export function JejuMap({
             source: "hints",
             paint: { "line-color": colors.basalt, "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.6 },
           });
+          map.addLayer(
+            statueLayer(
+              lib,
+              () => {
+                if (map.getZoom() < STATUE_MIN_ZOOM) return [];
+                const me: Statue[] = live.me ? [{ position: live.me.at, facing: live.me.facing, look: "me" }] : [];
+                return [...live.statues, ...me];
+              },
+              // 확대 정도가 바뀌어도 화면에서 비슷한 키로 보이게 미터로 바꿔요
+              () => {
+                const metersPerPx = (78_271.5 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 2 ** map.getZoom();
+                return STATUE_PX * pinScale(map.getZoom()) * metersPerPx;
+              },
+            ),
+          );
           // 출처를 먼저 펼쳐 보여주고, 잠시 뒤 ⓘ 버튼으로 접어요 (화면 아래에도 늘 적혀 있어요)
           collapse = window.setTimeout(() => {
             const credit = boxRef.current?.querySelector(".maplibregl-ctrl-attrib");
@@ -282,10 +358,7 @@ export function JejuMap({
 
   useEffect(() => drawTargets(), [targets, drawTargets]);
 
-  useEffect(() => {
-    drawMe();
-    chase();
-  }, [me, drawMe, chase]);
+  useEffect(() => drawMe(), [me, drawMe]);
 
   // 따라가기를 켜는 순간, 또는 켠 뒤 첫 위치를 받은 순간 내 쪽으로 이동해요
   const hasMe = me !== null;
@@ -296,17 +369,31 @@ export function JejuMap({
   useImperativeHandle(
     ref,
     () => ({
-      headingChanged: () => {
-        drawMe();
-        chase();
-      },
+      headingChanged: chase,
       showTarget: (t) => {
         const live = liveRef.current;
         if (!live) return;
-        live.map.flyTo({ center: toLngLat(t.center), zoom: 15.5, pitch: 45, offset: [0, -70], duration: 1500 });
+        live.map.flyTo({
+          center: toLngLat(t.center),
+          zoom: 16.3,
+          pitch: 60,
+          // 아래쪽 정보 카드에 가리지 않게
+          padding: { top: 60, bottom: 130, left: 0, right: 0 },
+          duration: 1500,
+        });
+      },
+      showAll: () => {
+        liveRef.current?.map.flyTo({
+          center: toLngLat(JEJU_CENTER),
+          zoom: JEJU_ZOOM,
+          pitch: JEJU_PITCH,
+          bearing: 0,
+          padding: { top: 0, bottom: 0, left: 0, right: 0 },
+          duration: 2000,
+        });
       },
     }),
-    [chase, drawMe],
+    [chase],
   );
 
   // 지도 도구가 안쪽 div의 position 을 바꾸기 때문에, 자리 잡기는 바깥 div가 맡아요

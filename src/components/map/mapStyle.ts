@@ -5,6 +5,9 @@ import { colors } from "@/lib/tokens";
 /** 한글 이름을 먼저 쓰고, 없으면 원래 이름 */
 const KOREAN_NAME = ["coalesce", ["get", "name:ko"], ["get", "name:nonlatin"], ["get", "name"]];
 
+/** 하르방과 길이 잘 보이게 건물을 실제보다 낮게 그려요 */
+const BUILDING_SCALE = 0.55;
+
 const FILL: Record<string, string> = {
   background: colors.ivory,
   water: colors.line,
@@ -40,11 +43,21 @@ export function toDogamStyle(style: StyleSpecification): StyleSpecification {
     minzoom: 14,
     paint: {
       "fill-extrusion-color": colors.surface,
-      "fill-extrusion-height": ["coalesce", ["get", "render_height"], 4],
-      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+      "fill-extrusion-height": ["*", BUILDING_SCALE, ["coalesce", ["get", "render_height"], 4]],
+      "fill-extrusion-base": ["*", BUILDING_SCALE, ["coalesce", ["get", "render_min_height"], 0]],
       "fill-extrusion-opacity": 0.75,
     },
   } as (typeof layers)[number]);
 
-  return { ...style, layers: layers as unknown as StyleSpecification["layers"] };
+  // 멀리 갈수록 옅어지는 땅과 하늘
+  const sky = {
+    "sky-color": colors.line,
+    "horizon-color": colors.surface,
+    "fog-color": colors.ivory,
+    "sky-horizon-blend": 0.7,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.75,
+  };
+
+  return { ...style, sky, layers: layers as unknown as StyleSpecification["layers"] };
 }

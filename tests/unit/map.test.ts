@@ -3,6 +3,7 @@ import { destinationPoint, distanceMeters } from "@/lib/geo";
 import { headingFrom, shortestTurn } from "@/lib/heading";
 import { pinScale } from "@/lib/map-config";
 import { groupTargets, sortTargets, targetDistance, type MapTarget } from "@/lib/map-targets";
+import { buildMesh } from "@/components/map/statues";
 import { toMapTargets, type MapRow } from "@/lib/server/map";
 
 // [예시] 바다 위 좌표
@@ -78,6 +79,17 @@ describe("가까운 표시 묶기", () => {
   });
   it("동네까지 확대하면 하나씩 보여요", () => {
     expect(groupTargets(list, 15)).toHaveLength(3);
+  });
+});
+
+describe("입체 하르방", () => {
+  it("모양에 빠진 점이 없고, 발은 땅에 닿고 키는 1이에요", () => {
+    const { vertices, indices } = buildMesh();
+    expect(vertices.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...indices)).toBeLessThan(vertices.length / 7);
+    const heights = Array.from(vertices).filter((_, i) => i % 7 === 2);
+    expect(Math.min(...heights)).toBeCloseTo(0, 1);
+    expect(Math.max(...heights)).toBeCloseTo(1, 1);
   });
 });
 
