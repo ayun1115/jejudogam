@@ -23,7 +23,7 @@ export function OfflineBanner() {
   return (
     <div role="status" className="flex items-center gap-2 bg-text px-4 py-2.5 text-label text-ivory">
       <WifiOff aria-hidden size={16} strokeWidth={2.4} className="shrink-0" />
-      오프라인이에요. 저장된 도감만 볼 수 있고, 사진 올리기와 제보는 연결되면 할 수 있어요.
+      오프라인이에요. 도감과 지도, 사진 올리기는 인터넷에 연결되면 다시 쓸 수 있어요.
     </div>
   );
 }

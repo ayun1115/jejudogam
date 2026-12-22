@@ -205,7 +205,7 @@ export default function StyleguidePage() {
           <StateView kind="loading" title="불러오는 중이에요" />
           <StateView kind="empty" title="아직 채운 칸이 없어요" description="지도에서 가까운 ? 구역을 찾아보세요." />
           <StateView kind="error" title="사진을 올리지 못했어요" description="잠시 후 다시 시도해주세요." />
-          <StateView kind="offline" title="오프라인이에요" description="저장된 도감만 볼 수 있어요." />
+          <StateView kind="offline" title="오프라인이에요" description="인터넷에 연결되면 다시 볼 수 있어요." />
         </div>
       </Section>
 

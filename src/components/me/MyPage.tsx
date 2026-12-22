@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, LogOut, MapPin, MessageSquarePlus, Pencil, ShieldCheck } from "lucide-react";
+import { ChevronRight, CircleHelp, LogOut, MapPin, MessageSquarePlus, Pencil, ShieldCheck } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,6 +11,7 @@ import { NICKNAME_MAX, NICKNAME_MIN } from "@/lib/constants";
 import { revokeLocationConsent, useLocationPermission, type LocationState } from "@/lib/location";
 import { validateNickname } from "@/lib/nickname";
 import { getAccessToken, getExistingAccessToken } from "@/lib/supabase/browser";
+import { setWelcomeSeen } from "@/lib/welcome";
 import { DeleteAccount } from "./DeleteAccount";
 import { useAccount } from "./useAccount";
 
@@ -66,6 +67,7 @@ export function MyPage({ children }: { children?: ReactNode }) {
       <Card className="p-2">
         <MenuLink href="/report" icon={<MessageSquarePlus aria-hidden size={20} strokeWidth={2.2} />} label="미발견 돌하르방 제보하기" />
         <MenuLink href="/privacy" icon={<ShieldCheck aria-hidden size={20} strokeWidth={2.2} />} label="개인정보와 위치 정보 안내" />
+        <MenuLink href="/" onClick={() => setWelcomeSeen(false)} icon={<CircleHelp aria-hidden size={20} strokeWidth={2.2} />} label="처음 안내 다시 보기" />
       </Card>
 
       <LocationCard />
@@ -84,9 +86,9 @@ export function MyPage({ children }: { children?: ReactNode }) {
   );
 }
 
-function MenuLink({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
+function MenuLink({ href, icon, label, onClick }: { href: string; icon: ReactNode; label: string; onClick?: () => void }) {
   return (
-    <Link href={href} className="tap flex min-h-14 items-center gap-3 rounded-button px-3 text-label font-bold text-basalt active:bg-muted">
+    <Link href={href} onClick={onClick} className="tap flex min-h-14 items-center gap-3 rounded-button px-3 text-label font-bold text-basalt active:bg-muted">
       {icon}
       <span className="flex-1">{label}</span>
       <ChevronRight aria-hidden size={18} strokeWidth={2.4} className="text-text-soft" />

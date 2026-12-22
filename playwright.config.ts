@@ -8,7 +8,11 @@ const FAKE = "http://127.0.0.1:54329";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  use: { baseURL: APP, locale: "ko-KR", screenshot: "only-on-failure" },
+  // 처음 안내는 이미 본 상태로 시작해요 (안내 자체는 welcome.spec.ts 에서 따로 확인)
+  use: {
+    storageState: { cookies: [], origins: [{ origin: APP, localStorage: [{ name: "jejudogam.welcomeSeen", value: "yes" }] }] },
+    baseURL: APP, locale: "ko-KR", screenshot: "only-on-failure",
+  },
   projects: [
     {
       name: "mobile",
