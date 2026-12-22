@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CircleUserRound, Map, MessageSquarePlus } from "lucide-react";
+import { BookOpen, CircleUserRound, Map, Trophy } from "lucide-react";
 import { cx } from "@/lib/cx";
 
 const TABS = [
   { href: "/", label: "도감", Icon: BookOpen },
   { href: "/map", label: "지도", Icon: Map },
-  { href: "/report", label: "제보", Icon: MessageSquarePlus },
+  { href: "/badges", label: "업적", Icon: Trophy },
   { href: "/me", label: "내 정보", Icon: CircleUserRound },
 ] as const;
 
@@ -17,6 +17,9 @@ const DEX_PATHS = ["/card", "/stories"];
 
 /** 지도 탭에 속한 화면 */
 const MAP_PATHS = ["/map", "/capture"];
+
+/** 내 정보 탭에 속한 화면 */
+const ME_PATHS = ["/me", "/report", "/privacy"];
 
 /** 아래쪽 탭 바 */
 export function BottomNav() {
@@ -28,7 +31,7 @@ export function BottomNav() {
     >
       <ul className="grid grid-cols-4 px-2 py-1.5">
         {TABS.map(({ href, label, Icon }) => {
-          const paths = href === "/" ? DEX_PATHS : href === "/map" ? MAP_PATHS : [href];
+          const paths = href === "/" ? DEX_PATHS : href === "/map" ? MAP_PATHS : href === "/me" ? ME_PATHS : [href];
           const active = pathname === href || paths.some((p) => pathname.startsWith(p));
           return (
             <li key={href}>

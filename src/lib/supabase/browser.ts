@@ -9,7 +9,7 @@ let client: SupabaseClient | null = null;
 export function getBrowserSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   client ??= createClient(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: "jejudogam.auth" },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: "jejudogam.auth", flowType: "pkce" },
   });
   return client;
 }

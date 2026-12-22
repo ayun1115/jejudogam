@@ -9,7 +9,7 @@
 
 - 컴퓨터에 [Node.js](https://nodejs.org) (LTS 버전) 설치
 - 컴퓨터에 [Git](https://git-scm.com) 설치
-- 계정: GitHub, Vercel, Supabase, (지도·로그인용) 카카오 개발자
+- 계정: GitHub, Vercel, Supabase, (로그인용, 선택) 구글 클라우드
   - 가입·약관 동의·키 발급은 **직접** 하셔야 해요.
 
 ## 1. 폴더 정리
@@ -82,16 +82,16 @@ git push -u origin main
 3. **Deploy** → 몇 분 뒤 `https://<이름>.vercel.app` 주소가 생겨요
 4. 이후로는 `main`에 push할 때마다 자동으로 다시 배포돼요
 
-## 6. 카카오 설정 (지도·로그인)
+## 6. 구글 로그인 켜기
 
-기능 구현 단계에서 `docs/kakao.md`로 자세히 정리할 예정이에요.
+[docs/google-login.md](docs/google-login.md) 순서대로 하면 돼요. 하지 않아도 앱은 로그인 없이 동작해요.
 
 ## 7. 어디에 뭐가 있나요?
 
 | 위치 | 내용 |
 |---|---|
 | `PLAN.md` | 기획서(무엇을 왜 이렇게 만드는지) |
-| `src/app/` | 화면들 (도감 `/`, 지도 `/map`, 제보 `/report`, 내 정보 `/me`) |
+| `src/app/` | 화면들 (도감 `/`, 지도 `/map`, 업적 `/badges`, 내 정보 `/me`, 제보 `/report`) |
 | `src/components/` | 여러 화면에서 같이 쓰는 조각 |
 | `src/lib/constants.ts` | 규칙 숫자(수집 거리 50m 등) — 여기만 고치면 돼요 |
 | `src/lib/geo.ts` | 거리 계산 |

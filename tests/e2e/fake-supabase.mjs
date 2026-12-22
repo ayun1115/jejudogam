@@ -1,5 +1,5 @@
 // 화면 테스트 전용 "가짜 Supabase". 내 컴퓨터 메모리에서만 돌아서, 진짜 데이터베이스는 건드리지 않아요.
-// 앱이 실제로 쓰는 기능(익명 로그인, 표 읽기·쓰기, 사진 보관)과 Gemini 대답만 흉내 내요.
+// 앱이 실제로 쓰는 기능(익명·구글 로그인, 표 읽기·쓰기, 사진 보관)과 Gemini 대답만 흉내 내요.
 // RLS 같은 실제 보안 규칙까지 시험하지는 못해요.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -21,6 +21,10 @@ const db = {
   ],
   collections: [],
   capture_token_uses: [],
+  profiles: [],
+  reports: [],
+  report_locations: [],
+  report_quota: [],
 };
 // 화면 미리보기용: FAKE_DATA_CSV 에 CSV 경로를 주면 [예시] 대신 그 데이터를 보여줘요 (시험에서는 안 써요)
 if (process.env.FAKE_DATA_CSV) {
@@ -28,6 +32,16 @@ if (process.env.FAKE_DATA_CSV) {
   db.dolharubang = rows.map((r) => ({ ...r, source: "direct", is_published: true }));
 }
 const users = new Map();
+const googleUsers = new Map(); // 가짜 구글 계정 이름 → 사용자
+const codes = new Map(); // 구글에서 돌아올 때 쓰는 1회용 코드
+let nextId = 1;
+
+function newUser(over) {
+  const user = { id: randomUUID(), aud: "authenticated", role: "authenticated", is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(), ...over };
+  users.set(`fake-${user.id}`, user);
+  return user;
+}
+const session = (user) => ({ access_token: `fake-${user.id}`, refresh_token: `refresh-${user.id}`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
 const files = new Map();
 
 const readBody = async (req) => {
@@ -37,7 +51,7 @@ const readBody = async (req) => {
 };
 const matches = (row, params) =>
   [...params].every(([k, v]) => {
-    if (["select", "order", "limit", "columns"].includes(k)) return true;
+    if (["select", "order", "limit", "columns", "on_conflict"].includes(k)) return true;
     const [op, ...rest] = v.split(".");
     const value = rest.join(".");
     if (op === "eq") return String(row[k]) === value;
@@ -66,14 +80,53 @@ createServer(async (req, res) => {
     if (p === "/__files") return send(200, [...files.keys()]);
 
     if (p === "/auth/v1/signup") {
-      const user = { id: randomUUID(), aud: "authenticated", role: "authenticated", is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-      const access_token = `fake-${user.id}`;
-      users.set(access_token, user);
-      return send(200, { access_token, refresh_token: randomUUID(), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+      return send(200, session(newUser()));
     }
+    // 가짜 구글 로그인. 어느 구글 계정인지는 시험이 넣은 쿠키(google=이름)로 정하고, "cancel"이면 취소한 것으로 봐요.
+    const me = users.get((req.headers.authorization ?? "").replace("Bearer ", ""));
+    if (p === "/auth/v1/settings") return send(200, { external: { google: true, anonymous_users: true } });
+    if (p === "/auth/v1/user/identities/authorize") {
+      if (!me) return send(401, { message: "invalid" });
+      return send(200, { url: `http://127.0.0.1:${PORT}/auth/v1/authorize?link=${me.id}&redirect_to=${encodeURIComponent(url.searchParams.get("redirect_to"))}` });
+    }
+    if (p === "/auth/v1/authorize") {
+      const back = new URL(url.searchParams.get("redirect_to"));
+      const go = (query) => {
+        for (const [k, v] of Object.entries(query)) back.searchParams.set(k, v);
+        res.writeHead(302, { location: back.href });
+        res.end();
+      };
+      const name = /google=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "example";
+      if (name === "cancel") return go({ error: "access_denied", error_description: "cancelled" });
+      const link = users.get(`fake-${url.searchParams.get("link")}`);
+      const known = googleUsers.get(name);
+      if (link && known && known !== link) return go({ error: "server_error", error_code: "identity_already_exists", error_description: "exists" });
+      const user = known ?? link ?? newUser();
+      Object.assign(user, { is_anonymous: false, email: `${name}@example.com` });
+      googleUsers.set(name, user);
+      const code = randomUUID();
+      codes.set(code, user);
+      return go({ code });
+    }
+    if (p === "/auth/v1/token") {
+      const { auth_code, refresh_token } = json();
+      const user = auth_code ? codes.get(auth_code) : users.get((refresh_token ?? "").replace("refresh-", "fake-"));
+      codes.delete(auth_code);
+      return user ? send(200, session(user)) : send(400, { error_code: "bad_code", message: "invalid" });
+    }
+    if (p === "/auth/v1/logout") return send(204);
+    if (p.startsWith("/auth/v1/admin/users/")) {
+      const id = p.split("/").pop();
+      const user = users.get(`fake-${id}`);
+      if (!user) return send(404, { error_code: "user_not_found", message: "not found" });
+      if (req.method === "GET") return send(200, user);
+      users.delete(`fake-${id}`);
+      for (const [name, u] of googleUsers) if (u.id === id) googleUsers.delete(name);
+      return send(200, {});
+    }
+    if (p.startsWith("/__rows/")) return send(200, db[p.slice("/__rows/".length)]); // 시험에서 저장 결과를 확인할 때
     if (p === "/auth/v1/user") {
-      const user = users.get((req.headers.authorization ?? "").replace("Bearer ", ""));
-      return user ? send(200, user) : send(401, { message: "invalid" });
+      return me ? send(200, me) : send(401, { message: "invalid" });
     }
 
     if (p.startsWith("/rest/v1/")) {
@@ -81,11 +134,18 @@ createServer(async (req, res) => {
       const rows = db[table];
       if (!rows) return send(404, { message: `없는 표: ${table}` });
       const hit = rows.filter((r) => matches(r, url.searchParams));
+      if (req.method === "GET" && table === "reports") {
+        return send(200, hit.map((r) => ({ ...r, report_locations: db.report_locations.find((l) => l.report_id === r.id) ?? null })));
+      }
       if (req.method === "GET") return send(200, hit);
       if (req.method === "POST") {
         const row = json();
         if (table === "capture_token_uses" && rows.some((r) => r.jti === row.jti)) return send(409, { code: "23505", message: "duplicate" });
-        if (table === "collections") Object.assign(row, { id: rows.length + 1, alias: null, collected_at: new Date().toISOString() });
+        if (table === "collections") Object.assign(row, { id: nextId++, alias: null, collected_at: new Date().toISOString() });
+        if (table === "reports") Object.assign(row, { status: "pending", created_at: new Date().toISOString() });
+        const keys = url.searchParams.get("on_conflict")?.split(",");
+        const same = keys && rows.find((r) => keys.every((k) => r[k] === row[k]));
+        if (same) return send(200, [Object.assign(same, row)]);
         rows.push({ used_at: new Date().toISOString(), ...row });
         return send(201);
       }
@@ -109,6 +169,23 @@ createServer(async (req, res) => {
       if (says === "limit") return send(429, { error: { code: "quota_exceeded", message: "fake" } });
       const text = JSON.stringify(says === "wall" ? { statue: false, match: "none" } : { statue: true, match: says });
       return send(200, { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text }] }] });
+    }
+
+    if (p === "/storage/v1/object/list/capture-photos") {
+      const { prefix } = json();
+      return send(200, [...files.keys()].filter((f) => f.startsWith(`${prefix}/`)).map((f) => ({ name: f.slice(prefix.length + 1), id: f })));
+    }
+    if (p === "/storage/v1/object/move") {
+      const { sourceKey, destinationKey } = json();
+      if (!files.has(sourceKey)) return send(404, { message: "not found" });
+      files.set(destinationKey, files.get(sourceKey));
+      files.delete(sourceKey);
+      return send(200, { message: "ok" });
+    }
+    if (p.startsWith("/storage/v1/object/report-photos/") && req.method === "POST") {
+      const path = p.split("/object/")[1];
+      files.set(path, body);
+      return send(200, { Id: randomUUID(), Key: path });
     }
 
     const bucket = "capture-photos";

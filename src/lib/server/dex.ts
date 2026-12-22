@@ -55,6 +55,7 @@ export function toDexEntries(
       name: c.alias ?? baseNameOf(d),
       photoUrl: (c.photo_path && photoUrls.get(c.photo_path)) || null,
       isDemo: c.is_demo,
+      collectedAt: c.collected_at,
     };
   });
 }

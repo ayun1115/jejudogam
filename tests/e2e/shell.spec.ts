@@ -7,10 +7,16 @@ test("탭 4개로 이동할 수 있다", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "주요 메뉴" });
   await nav.getByRole("link", { name: /지도/ }).click();
   await expect(page.getByRole("heading", { name: "지도" })).toBeVisible();
-  await nav.getByRole("link", { name: /제보/ }).click();
-  await expect(page.getByRole("heading", { name: "제보하기" })).toBeVisible();
+  await nav.getByRole("link", { name: /업적/ }).click();
+  await expect(page.getByRole("heading", { name: "업적" })).toBeVisible();
   await nav.getByRole("link", { name: /내 정보/ }).click();
   await expect(page.getByRole("heading", { name: "내 정보" })).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText(["도감", "지도", "업적", "내 정보"]);
+
+  // 제보는 내 정보 안에 있고, 그때도 내 정보 탭이 켜져 있어요
+  await page.getByRole("link", { name: "미발견 돌하르방 제보하기" }).click();
+  await expect(page.getByRole("heading", { name: "제보하기" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /내 정보/ })).toHaveAttribute("aria-current", "page");
 });
 
 test("모든 탭 버튼은 44px 이상", async ({ page }) => {
@@ -33,7 +39,7 @@ test("데모 모드를 켜면 큰 '데모' 띠가 보인다", async ({ page }) =
 });
 
 test("모든 화면에 데이터 출처가 있다", async ({ page }) => {
-  for (const path of ["/", "/map", "/report", "/me"]) {
+  for (const path of ["/", "/map", "/badges", "/me", "/report", "/privacy"]) {
     await page.goto(path);
     await expect(page.getByText(/데이터 출처: 직접 수집/)).toBeVisible();
   }

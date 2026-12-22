@@ -23,6 +23,16 @@ export const REPORT_DUPLICATE_RADIUS_M = 30;
 /** 제보 좌표를 저장할 때 남기는 소수점 자리 수 (4자리 ≈ 10m) */
 export const REPORT_COORD_DECIMALS = 4;
 
+/** 제보: GPS 정확도(오차 반경, m)가 이보다 나쁘면 다시 받아요 */
+export const REPORT_MAX_ACCURACY_M = 50;
+
+/** 제보 글자 수 */
+export const REPORT_NAME_MAX = 30;
+export const REPORT_TEXT_MAX = 500;
+
+/** 개인정보 안내에 보여줄 문의처 (예: 이메일). 비워두면 "아직 정하지 않았어요"라고 나와요. */
+export const CONTACT = "";
+
 /** 닉네임 글자 수 */
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 12;
